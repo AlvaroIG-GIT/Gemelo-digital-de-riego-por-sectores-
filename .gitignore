@@ -1,1 +1,2 @@
-datos/*.csv
+raw_measurements.csv
+raw_actuators.csv
