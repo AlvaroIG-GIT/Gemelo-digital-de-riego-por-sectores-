@@ -1,0 +1,138 @@
+{
+  "version": "1.0",
+  "dataset": "Arnesano 2025, DOI 10.17632/c837v6p8ph.2",
+  "paso_min": 10,
+  "escala_humedad": "relativa 0-100 de la sonda",
+  "particion": {
+    "calibracion": [
+      [
+        "2025-07-01",
+        "2025-08-15"
+      ],
+      [
+        "2025-09-01",
+        "2025-09-10"
+      ]
+    ],
+    "validacion": [
+      [
+        "2025-08-16",
+        "2025-08-31"
+      ],
+      [
+        "2025-09-11",
+        "2025-09-27"
+      ]
+    ]
+  },
+  "sectores": {
+    "4": {
+      "nombre": "Calabacín",
+      "banda_optima": [
+        80,
+        90
+      ],
+      "caudal_lmin": 1.1,
+      "parametros": {
+        "k0": 0.0302,
+        "k1": 0.0,
+        "thb": 65.6224,
+        "ki": 4.9375,
+        "thi": 84.5784,
+        "r": 0.0
+      },
+      "rango_validado": [
+        68.0,
+        93.0
+      ],
+      "validacion_3h": {
+        "todas": {
+          "n": 1305.0,
+          "RMSE": 3.703,
+          "MAE": 1.987,
+          "RMSE_persistencia": 4.049,
+          "mejora_pct": 8.546
+        },
+        "con_riego": {
+          "n": 115.0,
+          "RMSE": 4.207,
+          "MAE": 3.07,
+          "RMSE_persistencia": 6.509,
+          "mejora_pct": 35.358
+        }
+      }
+    },
+    "5": {
+      "nombre": "Arándano",
+      "banda_optima": [
+        70,
+        90
+      ],
+      "caudal_lmin": 0.4,
+      "parametros": {
+        "k0": 0.0,
+        "k1": 0.0477,
+        "thb": 32.6543,
+        "ki": 8.2113,
+        "thi": 78.0494,
+        "r": 5.0
+      },
+      "rango_validado": [
+        54.0,
+        99.0
+      ],
+      "validacion_3h": {
+        "todas": {
+          "n": 1202.0,
+          "RMSE": 12.314,
+          "MAE": 6.689,
+          "RMSE_persistencia": 12.941,
+          "mejora_pct": 4.845
+        },
+        "con_riego": {
+          "n": 86.0,
+          "RMSE": 13.779,
+          "MAE": 11.706,
+          "RMSE_persistencia": 20.132,
+          "mejora_pct": 31.556
+        }
+      }
+    },
+    "1": {
+      "nombre": "Tomate (S1)",
+      "banda_optima": [
+        40,
+        60
+      ],
+      "caudal_lmin": 1.1,
+      "parametros": {
+        "k0": 0.0203,
+        "k1": 0.0,
+        "thb": 21.2992,
+        "ki": 10.9893,
+        "thi": 59.5162,
+        "r": 0.0
+      },
+      "rango_validado": [
+        21.0,
+        64.0
+      ],
+      "validacion_3h": {
+        "todas": {
+          "n": 728.0,
+          "RMSE": 1.511,
+          "MAE": 0.469,
+          "RMSE_persistencia": 1.552,
+          "mejora_pct": 2.684
+        },
+        "con_riego": {
+          "n": 0.0,
+          "RMSE": null,
+          "MAE": null,
+          "RMSE_persistencia": null,
+          "mejora_pct": null
+        }
+      }
+    }
+  }
+}
