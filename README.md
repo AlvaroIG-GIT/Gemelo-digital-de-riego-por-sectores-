@@ -8,8 +8,10 @@ Proyecto de la asignatura de Gemelos Digitales. Gemelo digital de una explotaci�
 |---|---|
 | CONOPS (propósito, usuarios, servicios, capacidades) | Hecho, pendiente de cierre final |
 | Cuaderno de datos, modelo y validación | Hecho |
-| Requisitos y trazabilidad | Pendiente |
-| Arquitectura, catálogo de tags y maqueta digital | Pendiente |
+| Requisitos y trazabilidad | Hecho |
+| Interfaces y catálogo de tags | Hecho |
+| Arquitectura y documento de diseño | Pendiente |
+| Maqueta digital | Pendiente |
 | Servicios, simulador en tiempo real y panel | Pendiente |
 | Despliegue con Docker | Pendiente |
 | Verificación y plan de sostenimiento | Pendiente |
@@ -17,28 +19,34 @@ Proyecto de la asignatura de Gemelos Digitales. Gemelo digital de una explotaci�
 ## Contenido
 
 ```
+docs/
+  01_CONOPS.pdf                 propósito, usuarios, servicios y capacidades
+  02_requisitos.pdf             36 requisitos con trazabilidad
+  03_interfaces_y_tags.pdf      protocolo, mensajes V/Q/K y catálogo de tags
 cuaderno/
-  gemelo_riego_arnesano.ipynb   cuaderno de calidad del dato, modelo, calibración y validación
+  gemelo_riego_arnesano.ipynb   calidad del dato, modelo, calibración y validación
   salidas/                      resultados que genera el cuaderno
     parametros_gemelo.json      parámetros y métricas del modelo
     metricas_validacion.csv     RMSE y MAE frente a la persistencia
     simulacion_politica.csv     comparación gemelo frente a riego real
     figuras/                    gráficas
-datos/                          CSV del dataset (no se versionan, ver abajo)
-docs/                           documentación técnica
+datos/
+  arnesano/                     dataset original (ver sección Datos)
 ```
 
 ## Datos
 
-Se usa el dataset *Soil Moisture, Irrigation Actuator and Weather Dataset from a Multi-Sector Precision-Irrigation* (Adamo, Colizzi, Dimauro, Guerriero y Lomonte), Mendeley Data, DOI 10.17632/c837v6p8ph.2, licencia CC BY 4.0.
+Se usa el dataset *Soil Moisture, Irrigation Actuator and Weather Dataset from a Multi-Sector Precision-Irrigation Field Trial* (Adamo, Colizzi, Dimauro, Guerriero y Lomonte), Mendeley Data, DOI 10.17632/c837v6p8ph.2, licencia CC BY 4.0. Está incluido en `datos/arnesano/`.
 
-Para ejecutar el cuaderno se necesitan, de la capa `merged` y de la carpeta de eventos, los ficheros `dataset_zone_1.csv` … `dataset_zone_5.csv` y `final_irrigation_events.csv`. Colócalos en `datos/` o indica su ruta con la variable de entorno `GEMELO_DATA`.
+Los ficheros `README.md`, `DATA_DICTIONARY.md` y `03_code/README.md` de `datos/arnesano/` son la documentación original del dataset, en inglés. La documentación de este proyecto está en `docs/`.
+
+No se incluyen `raw_measurements.csv` (249 MB) y `raw_actuators.csv` (137 MB) por superar el límite de GitHub. No son necesarios para ejecutar el cuaderno, que usa la capa `merged`. Pueden descargarse del dataset original (DOI 10.17632/c837v6p8ph.2).
 
 ## Cómo ejecutar el cuaderno
 
-1. Instala Python 3.11 o superior y las librerías: `pandas`, `numpy`, `scipy`, `matplotlib` y `jupyter`.
-2. Coloca los CSV en `datos/`.
-3. Abre `cuaderno/gemelo_riego_arnesano.ipynb` y ejecuta todas las celdas. Los resultados se guardan en `cuaderno/salidas/`.
+1. Instala Python 3.11 o superior y las librerías `pandas`, `numpy`, `scipy`, `matplotlib` y `jupyter`.
+2. Abre `cuaderno/gemelo_riego_arnesano.ipynb` y ejecuta todas las celdas. Encuentra los datos en `datos/arnesano` sin configurar nada.
+3. Los resultados se guardan en `cuaderno/salidas/`.
 
 ## Sectores y alcance
 
