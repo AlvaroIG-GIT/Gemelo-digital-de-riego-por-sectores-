@@ -1,0 +1,273 @@
+{
+  "version": "0.1",
+  "descripcion": "Maqueta digital del gemelo de riego: estructura jerárquica con identificadores y vínculo a los tags (documento 03).",
+  "fuente_datos": "Arnesano 2025, DOI 10.17632/c837v6p8ph.2",
+  "raiz": {
+    "id": "ARN",
+    "tipo": "explotacion",
+    "nombre": "Explotación de Arnesano (Lecce, Italia)",
+    "latitud": 40.349306,
+    "longitud": 18.081556,
+    "tags": [],
+    "hijos": [
+      {
+        "id": "ARN-GW",
+        "tipo": "enlace_campo",
+        "nombre": "Pasarela de campo (simulada)",
+        "tags": [
+          "ARN.SYS.LINK"
+        ],
+        "as_built": {
+          "numero_serie": "SIM-GW-001 (simulado)",
+          "firmware": "simulador v0.1",
+          "calibracion": null
+        }
+      },
+      {
+        "id": "ARN-WX",
+        "tipo": "fuente_meteo",
+        "nombre": "Fuente meteorológica (ERA5 y previsión)",
+        "tags": [
+          "ARN.WX.RAD",
+          "ARN.WX.T",
+          "ARN.WX.RAIN",
+          "ARN.WX.RAD_FC",
+          "ARN.WX.T_FC",
+          "ARN.WX.RAIN_FC"
+        ],
+        "as_built": {
+          "numero_serie": null,
+          "firmware": null,
+          "calibracion": null,
+          "nota": "Virtual: reanálisis ERA5 en la demo, Open-Meteo en modo real. Sin equipo físico."
+        }
+      },
+      {
+        "id": "ARN-LN",
+        "tipo": "tuberia_principal",
+        "nombre": "Línea principal de riego",
+        "tags": [],
+        "as_built": {
+          "numero_serie": null,
+          "firmware": null,
+          "calibracion": null
+        }
+      },
+      {
+        "id": "ARN-S1",
+        "tipo": "sector",
+        "nombre": "Sector 1 · Tomate (campo abierto)",
+        "atributos": {
+          "cultivo": "Tomate (campo abierto)",
+          "suelo": "TOMATO_SOIL",
+          "rol_en_el_proyecto": "secundario",
+          "umbrales_humedad": {
+            "PWP": 20,
+            "MADP": 40,
+            "FC": 60,
+            "SP": 80
+          },
+          "banda_optima": [
+            40,
+            60
+          ]
+        },
+        "tags": [],
+        "hijos": [
+          {
+            "id": "ARN-S1-PRB",
+            "tipo": "sonda_humedad",
+            "nombre": "Sonda de humedad del sector 1",
+            "tags": [
+              "ARN.S1.SM",
+              "ARN.S1.EST",
+              "ARN.S1.PRED3H",
+              "ARN.S1.DIA"
+            ],
+            "as_built": {
+              "id_origen": "SUT00001",
+              "numero_serie": "SIM-PRB-S1-001 (simulado)",
+              "firmware": "simulador v0.1",
+              "calibracion": {
+                "escala": "relativa 0-100 de la sonda",
+                "rango_valido_bruto": [
+                  0,
+                  115
+                ],
+                "recorte_maximo": 100,
+                "calibracion_propia": false,
+                "modelo_ref": "cuaderno/salidas/parametros_gemelo.json#sectores.1"
+              }
+            }
+          },
+          {
+            "id": "ARN-S1-VLV",
+            "tipo": "electrovalvula",
+            "nombre": "Electroválvula del sector 1",
+            "tags": [
+              "ARN.S1.VLV",
+              "ARN.S1.CMD"
+            ],
+            "as_built": {
+              "id_origen": "AIRR00001",
+              "numero_serie": "SIM-VLV-S1-001 (simulado)",
+              "firmware": "simulador v0.1",
+              "caudal_nominal_lmin": 1.1,
+              "caudal_archivo_lmin": 1.1,
+              "nota_caudal": null,
+              "calibracion": {
+                "minutos_maximos_por_orden": 60,
+                "ventana_riego": "06:00-18:00"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "ARN-S4",
+        "tipo": "sector",
+        "nombre": "Sector 4 · Calabacín",
+        "atributos": {
+          "cultivo": "Calabacín",
+          "suelo": "ZUCCHINI_SOIL",
+          "rol_en_el_proyecto": "principal",
+          "umbrales_humedad": {
+            "PWP": 40,
+            "MADP": 80,
+            "FC": 90,
+            "SP": 95
+          },
+          "banda_optima": [
+            80,
+            90
+          ]
+        },
+        "tags": [],
+        "hijos": [
+          {
+            "id": "ARN-S4-PRB",
+            "tipo": "sonda_humedad",
+            "nombre": "Sonda de humedad del sector 4",
+            "tags": [
+              "ARN.S4.SM",
+              "ARN.S4.EST",
+              "ARN.S4.PRED3H",
+              "ARN.S4.DIA"
+            ],
+            "as_built": {
+              "id_origen": "SUT00004",
+              "numero_serie": "SIM-PRB-S4-001 (simulado)",
+              "firmware": "simulador v0.1",
+              "calibracion": {
+                "escala": "relativa 0-100 de la sonda",
+                "rango_valido_bruto": [
+                  0,
+                  115
+                ],
+                "recorte_maximo": 100,
+                "calibracion_propia": false,
+                "modelo_ref": "cuaderno/salidas/parametros_gemelo.json#sectores.4"
+              }
+            }
+          },
+          {
+            "id": "ARN-S4-VLV",
+            "tipo": "electrovalvula",
+            "nombre": "Electroválvula del sector 4",
+            "tags": [
+              "ARN.S4.VLV",
+              "ARN.S4.CMD"
+            ],
+            "as_built": {
+              "id_origen": "AIRR00004",
+              "numero_serie": "SIM-VLV-S4-001 (simulado)",
+              "firmware": "simulador v0.1",
+              "caudal_nominal_lmin": 1.1,
+              "caudal_archivo_lmin": 1.1,
+              "nota_caudal": null,
+              "calibracion": {
+                "minutos_maximos_por_orden": 60,
+                "ventana_riego": "06:00-18:00"
+              }
+            }
+          }
+        ]
+      },
+      {
+        "id": "ARN-S5",
+        "tipo": "sector",
+        "nombre": "Sector 5 · Arándano",
+        "atributos": {
+          "cultivo": "Arándano",
+          "suelo": "BLUEBERRY_SOIL",
+          "rol_en_el_proyecto": "principal",
+          "umbrales_humedad": {
+            "PWP": 35,
+            "MADP": 70,
+            "FC": 90,
+            "SP": 95
+          },
+          "banda_optima": [
+            70,
+            90
+          ]
+        },
+        "tags": [],
+        "hijos": [
+          {
+            "id": "ARN-S5-PRB",
+            "tipo": "sonda_humedad",
+            "nombre": "Sonda de humedad del sector 5",
+            "tags": [
+              "ARN.S5.SM",
+              "ARN.S5.EST",
+              "ARN.S5.PRED3H",
+              "ARN.S5.DIA"
+            ],
+            "as_built": {
+              "id_origen": "SUT00005",
+              "numero_serie": "SIM-PRB-S5-001 (simulado)",
+              "firmware": "simulador v0.1",
+              "calibracion": {
+                "escala": "relativa 0-100 de la sonda",
+                "rango_valido_bruto": [
+                  0,
+                  115
+                ],
+                "recorte_maximo": 100,
+                "calibracion_propia": false,
+                "modelo_ref": "cuaderno/salidas/parametros_gemelo.json#sectores.5"
+              }
+            }
+          },
+          {
+            "id": "ARN-S5-VLV",
+            "tipo": "electrovalvula",
+            "nombre": "Electroválvula del sector 5",
+            "tags": [
+              "ARN.S5.VLV",
+              "ARN.S5.CMD"
+            ],
+            "as_built": {
+              "id_origen": "AIRR00005",
+              "numero_serie": "SIM-VLV-S5-001 (simulado)",
+              "firmware": "simulador v0.1",
+              "caudal_nominal_lmin": 0.4,
+              "caudal_archivo_lmin": 1.1,
+              "nota_caudal": "config.py del dataset usa 0,4 L/min para el sector 5; raw_nominal_flow_rates.csv indica 1,1 L/min. Se usa 0,4 por coherencia con las tablas merged y se declara la discrepancia.",
+              "calibracion": {
+                "minutos_maximos_por_orden": 60,
+                "ventana_riego": "06:00-18:00"
+              }
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "fuera_de_alcance": [
+    "Sector 2 (señal casi plana)",
+    "Sector 3 (sonda sin lecturas válidas desde junio)",
+    "AFIRR00001 (unidad de fertirrigación)"
+  ]
+}

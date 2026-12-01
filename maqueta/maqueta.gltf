@@ -1,0 +1,742 @@
+{
+ "asset": {
+  "version": "2.0",
+  "generator": "gemelo-riego gen.py",
+  "copyright": "Maqueta esquem\u00e1tica, sin escala real"
+ },
+ "scene": 0,
+ "scenes": [
+  {
+   "name": "Maqueta ARN",
+   "nodes": [
+    24
+   ]
+  }
+ ],
+ "buffers": [
+  {
+   "byteLength": 648,
+   "uri": "data:application/octet-stream;base64,AAAAPwAAAL8AAAC/AAAAPwAAAD8AAAC/AAAAPwAAAD8AAAA/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAA/AAAAvwAAAD8AAAA/AAAAvwAAAD8AAAC/AAAAvwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAvwAAAD8AAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8AAAC/AAAAvwAAAL8AAAA/AAAAvwAAAL8AAAC/AAAAPwAAAL8AAAC/AAAAPwAAAL8AAAA/AAAAvwAAAL8AAAA/AAAAPwAAAL8AAAA/AAAAPwAAAD8AAAA/AAAAvwAAAD8AAAA/AAAAPwAAAL8AAAC/AAAAvwAAAL8AAAC/AAAAvwAAAD8AAAC/AAAAPwAAAD8AAAC/AACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAPwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAACAvwAAAAAAAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgD8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAgL8AAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIA/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAAAAAAAAAAAAIC/AAABAAIAAAACAAMABAAFAAYABAAGAAcACAAJAAoACAAKAAsADAANAA4ADAAOAA8AEAARABIAEAASABMAFAAVABYAFAAWABcA"
+  }
+ ],
+ "bufferViews": [
+  {
+   "buffer": 0,
+   "byteOffset": 0,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 288,
+   "byteLength": 288,
+   "target": 34962
+  },
+  {
+   "buffer": 0,
+   "byteOffset": 576,
+   "byteLength": 72,
+   "target": 34963
+  }
+ ],
+ "accessors": [
+  {
+   "bufferView": 0,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3",
+   "min": [
+    -0.5,
+    -0.5,
+    -0.5
+   ],
+   "max": [
+    0.5,
+    0.5,
+    0.5
+   ]
+  },
+  {
+   "bufferView": 1,
+   "componentType": 5126,
+   "count": 24,
+   "type": "VEC3"
+  },
+  {
+   "bufferView": 2,
+   "componentType": 5123,
+   "count": 36,
+   "type": "SCALAR"
+  }
+ ],
+ "materials": [
+  {
+   "name": "suelo_principal",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.36,
+     0.55,
+     0.3,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "suelo_secundario",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.62,
+     0.58,
+     0.4,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "sonda",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.12,
+     0.43,
+     0.7,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "valvula",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.85,
+     0.45,
+     0.1,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "tuberia",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.45,
+     0.5,
+     0.55,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "pasarela",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.35,
+     0.35,
+     0.4,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "meteo",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.55,
+     0.75,
+     0.9,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  },
+  {
+   "name": "terreno",
+   "pbrMetallicRoughness": {
+    "baseColorFactor": [
+     0.8,
+     0.78,
+     0.72,
+     1
+    ],
+    "metallicFactor": 0,
+    "roughnessFactor": 0.9
+   }
+  }
+ ],
+ "meshes": [
+  {
+   "name": "cubo_suelo_principal",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 0
+    }
+   ]
+  },
+  {
+   "name": "cubo_suelo_secundario",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 1
+    }
+   ]
+  },
+  {
+   "name": "cubo_sonda",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 2
+    }
+   ]
+  },
+  {
+   "name": "cubo_valvula",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 3
+    }
+   ]
+  },
+  {
+   "name": "cubo_tuberia",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 4
+    }
+   ]
+  },
+  {
+   "name": "cubo_pasarela",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 5
+    }
+   ]
+  },
+  {
+   "name": "cubo_meteo",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 6
+    }
+   ]
+  },
+  {
+   "name": "cubo_terreno",
+   "primitives": [
+    {
+     "attributes": {
+      "POSITION": 0,
+      "NORMAL": 1
+     },
+     "indices": 2,
+     "material": 7
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "name": "ARN-S1-PRB",
+   "translation": [
+    0,
+    0.15,
+    0
+   ],
+   "children": [
+    1
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S1-PRB",
+    "tipo": "sonda_humedad",
+    "tags": [
+     "ARN.S1.SM",
+     "ARN.S1.EST",
+     "ARN.S1.PRED3H",
+     "ARN.S1.DIA"
+    ],
+    "id_origen": "SUT00001"
+   }
+  },
+  {
+   "name": "ARN-S1-PRB.geom",
+   "mesh": 2,
+   "scale": [
+    0.3,
+    1.4,
+    0.3
+   ],
+   "translation": [
+    0,
+    0.7,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S1-VLV",
+   "translation": [
+    0,
+    0.15,
+    -6.4
+   ],
+   "children": [
+    3
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S1-VLV",
+    "tipo": "electrovalvula",
+    "tags": [
+     "ARN.S1.VLV",
+     "ARN.S1.CMD"
+    ],
+    "id_origen": "AIRR00001"
+   }
+  },
+  {
+   "name": "ARN-S1-VLV.geom",
+   "mesh": 3,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "translation": [
+    0,
+    0.45,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S1",
+   "translation": [
+    -12,
+    0,
+    0
+   ],
+   "children": [
+    0,
+    2,
+    5
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S1",
+    "tipo": "sector",
+    "tags": [],
+    "rol": "secundario",
+    "banda_optima": [
+     40,
+     60
+    ]
+   }
+  },
+  {
+   "name": "ARN-S1.geom",
+   "mesh": 1,
+   "scale": [
+    10,
+    0.3,
+    10
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S4-PRB",
+   "translation": [
+    0,
+    0.15,
+    0
+   ],
+   "children": [
+    7
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S4-PRB",
+    "tipo": "sonda_humedad",
+    "tags": [
+     "ARN.S4.SM",
+     "ARN.S4.EST",
+     "ARN.S4.PRED3H",
+     "ARN.S4.DIA"
+    ],
+    "id_origen": "SUT00004"
+   }
+  },
+  {
+   "name": "ARN-S4-PRB.geom",
+   "mesh": 2,
+   "scale": [
+    0.3,
+    1.4,
+    0.3
+   ],
+   "translation": [
+    0,
+    0.7,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S4-VLV",
+   "translation": [
+    0,
+    0.15,
+    -6.4
+   ],
+   "children": [
+    9
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S4-VLV",
+    "tipo": "electrovalvula",
+    "tags": [
+     "ARN.S4.VLV",
+     "ARN.S4.CMD"
+    ],
+    "id_origen": "AIRR00004"
+   }
+  },
+  {
+   "name": "ARN-S4-VLV.geom",
+   "mesh": 3,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "translation": [
+    0,
+    0.45,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S4",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "children": [
+    6,
+    8,
+    11
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S4",
+    "tipo": "sector",
+    "tags": [],
+    "rol": "principal",
+    "banda_optima": [
+     80,
+     90
+    ]
+   }
+  },
+  {
+   "name": "ARN-S4.geom",
+   "mesh": 0,
+   "scale": [
+    10,
+    0.3,
+    10
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S5-PRB",
+   "translation": [
+    0,
+    0.15,
+    0
+   ],
+   "children": [
+    13
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S5-PRB",
+    "tipo": "sonda_humedad",
+    "tags": [
+     "ARN.S5.SM",
+     "ARN.S5.EST",
+     "ARN.S5.PRED3H",
+     "ARN.S5.DIA"
+    ],
+    "id_origen": "SUT00005"
+   }
+  },
+  {
+   "name": "ARN-S5-PRB.geom",
+   "mesh": 2,
+   "scale": [
+    0.3,
+    1.4,
+    0.3
+   ],
+   "translation": [
+    0,
+    0.7,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S5-VLV",
+   "translation": [
+    0,
+    0.15,
+    -6.4
+   ],
+   "children": [
+    15
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S5-VLV",
+    "tipo": "electrovalvula",
+    "tags": [
+     "ARN.S5.VLV",
+     "ARN.S5.CMD"
+    ],
+    "id_origen": "AIRR00005"
+   }
+  },
+  {
+   "name": "ARN-S5-VLV.geom",
+   "mesh": 3,
+   "scale": [
+    0.9,
+    0.9,
+    0.9
+   ],
+   "translation": [
+    0,
+    0.45,
+    0
+   ]
+  },
+  {
+   "name": "ARN-S5",
+   "translation": [
+    12,
+    0,
+    0
+   ],
+   "children": [
+    12,
+    14,
+    17
+   ],
+   "extras": {
+    "maqueta_id": "ARN-S5",
+    "tipo": "sector",
+    "tags": [],
+    "rol": "principal",
+    "banda_optima": [
+     70,
+     90
+    ]
+   }
+  },
+  {
+   "name": "ARN-S5.geom",
+   "mesh": 0,
+   "scale": [
+    10,
+    0.3,
+    10
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "ARN-LN",
+   "translation": [
+    0,
+    0.2,
+    -7.6
+   ],
+   "children": [
+    19
+   ],
+   "extras": {
+    "maqueta_id": "ARN-LN",
+    "tipo": "tuberia_principal",
+    "tags": []
+   }
+  },
+  {
+   "name": "ARN-LN.geom",
+   "mesh": 4,
+   "scale": [
+    36,
+    0.25,
+    0.25
+   ],
+   "translation": [
+    0,
+    0,
+    0
+   ]
+  },
+  {
+   "name": "ARN-GW",
+   "translation": [
+    0,
+    0,
+    10.5
+   ],
+   "children": [
+    21
+   ],
+   "extras": {
+    "maqueta_id": "ARN-GW",
+    "tipo": "enlace_campo",
+    "tags": [
+     "ARN.SYS.LINK"
+    ]
+   }
+  },
+  {
+   "name": "ARN-GW.geom",
+   "mesh": 5,
+   "scale": [
+    1.2,
+    2.2,
+    1.2
+   ],
+   "translation": [
+    0,
+    1.1,
+    0
+   ]
+  },
+  {
+   "name": "ARN-WX",
+   "translation": [
+    17,
+    0,
+    10.5
+   ],
+   "children": [
+    23
+   ],
+   "extras": {
+    "maqueta_id": "ARN-WX",
+    "tipo": "fuente_meteo",
+    "tags": [
+     "ARN.WX.RAD",
+     "ARN.WX.T",
+     "ARN.WX.RAIN",
+     "ARN.WX.RAD_FC",
+     "ARN.WX.T_FC",
+     "ARN.WX.RAIN_FC"
+    ]
+   }
+  },
+  {
+   "name": "ARN-WX.geom",
+   "mesh": 6,
+   "scale": [
+    0.8,
+    3.0,
+    0.8
+   ],
+   "translation": [
+    0,
+    1.5,
+    0
+   ]
+  },
+  {
+   "name": "ARN",
+   "translation": [
+    0,
+    0,
+    0
+   ],
+   "children": [
+    4,
+    10,
+    16,
+    18,
+    20,
+    22,
+    25
+   ],
+   "extras": {
+    "maqueta_id": "ARN",
+    "tipo": "explotacion",
+    "nombre": "Explotaci\u00f3n de Arnesano (Lecce, Italia)"
+   }
+  },
+  {
+   "name": "ARN.geom",
+   "mesh": 7,
+   "scale": [
+    44,
+    0.1,
+    26
+   ],
+   "translation": [
+    0,
+    -0.2,
+    1.5
+   ]
+  }
+ ]
+}
