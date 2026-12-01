@@ -10,7 +10,7 @@ Proyecto de la asignatura de Gemelos Digitales. Gemelo digital de una explotaci�
 | Cuaderno de datos, modelo y validación | Hecho |
 | Requisitos y trazabilidad | Hecho |
 | Interfaces y catálogo de tags | Hecho |
-| Arquitectura y documento de diseño | Pendiente |
+| Arquitectura y documento de diseño | Hecho |
 | Maqueta digital | Pendiente |
 | Servicios, simulador en tiempo real y panel | Pendiente |
 | Despliegue con Docker | Pendiente |
