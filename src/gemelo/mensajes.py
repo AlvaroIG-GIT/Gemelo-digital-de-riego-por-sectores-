@@ -38,7 +38,10 @@ def validar(msg: dict) -> None:
     if msg["q"] not in CALIDADES:
         raise ValueError(f"Calidad no válida: {msg['q']!r}")
     v = msg["v"]
-    if v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))):
+    if isinstance(v, list):                       # previsiones: lista de valores numéricos
+        if not all(isinstance(x, (int, float)) and not isinstance(x, bool) for x in v):
+            raise ValueError("Una previsión debe ser una lista de números")
+    elif v is not None and (isinstance(v, bool) or not isinstance(v, (int, float))):
         raise ValueError("El valor debe ser numérico o nulo")
     if not _RE_K.match(str(msg["k"])):
         raise ValueError(f"Marca temporal no válida: {msg['k']!r}")
