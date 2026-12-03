@@ -1,0 +1,124 @@
+"""Pruebas del sistema completo sobre el dataset real (simulador, conectores y servicios en memoria).
+Se omiten si el dataset no está en datos/."""
+import unittest
+from datetime import datetime, timedelta
+from gemelo import calidad as c
+from gemelo import mensajes
+from gemelo.datos import buscar_dataset
+from gemelo.sistema import crear_sistema
+from tests import RAIZ
+
+try:
+    buscar_dataset(4, RAIZ)
+    HAY_DATOS = True
+except FileNotFoundError:
+    HAY_DATOS = False
+
+INICIO = datetime(2025, 8, 20, 0, 0)
+
+
+def ejecutar_hasta(s, instante, eventos=()):
+    """Avanza el simulador hasta justo antes de `instante`, aplicando antes cada evento (instante, función)."""
+    eventos = sorted(eventos, key=lambda e: e[0])
+    while s.simulador.k + timedelta(minutes=10) < instante:
+        siguiente = s.simulador.k + timedelta(minutes=10)
+        while eventos and eventos[0][0] <= siguiente:
+            eventos.pop(0)[1]()
+        s.simulador.avanzar()
+
+
+def mensajes_de(s, patron_fin, sector=4):
+    return [p for t, p in s.bus.registro if t == f"arn/s{sector}/{patron_fin}"]
+
+
+@unittest.skipUnless(HAY_DATOS, "falta el dataset en datos/")
+class TestSistema(unittest.TestCase):
+    def test_req01_una_lectura_cada_10_minutos_simulados(self):
+        s = crear_sistema(RAIZ, [4], INICIO)
+        ejecutar_hasta(s, INICIO + timedelta(days=1))
+        marcas = [mensajes.leer_k(p["k"]) for t, p in s.bus.registro if t == "sim/s4/sm"]
+        self.assertEqual(len(marcas), 144)
+        self.assertTrue(all(b - a == timedelta(minutes=10) for a, b in zip(marcas, marcas[1:])))
+
+    def test_req02_todos_los_mensajes_del_gemelo_son_vqk_validos(self):
+        s = crear_sistema(RAIZ, [4, 5], INICIO)
+        ejecutar_hasta(s, INICIO + timedelta(days=1))
+        revisados = 0
+        for topic, payload in s.bus.registro:
+            if topic.startswith("arn/") and topic != "arn/sys/reloj":
+                mensajes.validar(payload)
+                revisados += 1
+        self.assertGreater(revisados, 1000)
+
+    def test_req21_la_orden_llega_a_la_valvula(self):
+        s = crear_sistema(RAIZ, [4], INICIO)
+        ejecutar_hasta(s, INICIO + timedelta(days=1))
+        ordenes = [(i, p) for i, (t, p) in enumerate(s.bus.registro) if t == "arn/s4/cmd" and p["v"] > 0]
+        self.assertTrue(ordenes)
+        i, orden = ordenes[0]
+        k_orden = mensajes.leer_k(orden["k"])
+        abierto = sum(p["v"] * 10 for t, p in s.bus.registro[i:]
+                      if t == "arn/s4/vlv" and k_orden < mensajes.leer_k(p["k"]) <= k_orden + timedelta(hours=1))
+        self.assertAlmostEqual(abierto, orden["v"], places=6)
+
+    def test_req19_nunca_hay_ordenes_fuera_de_la_ventana(self):
+        s = crear_sistema(RAIZ, [4, 5], INICIO)
+        ejecutar_hasta(s, INICIO + timedelta(days=3))
+        ordenes = [p for t, p in s.bus.registro if t.endswith("/cmd") and t.startswith("arn/")]
+        self.assertGreaterEqual(len(ordenes), 24)
+        for p in ordenes:
+            if p["v"] > 0:
+                self.assertTrue(6 <= mensajes.leer_k(p["k"]).hour < 18)
+
+    def test_req25_sigue_decidiendo_con_el_enlace_caido_mas_de_24_horas(self):
+        s = crear_sistema(RAIZ, [4], INICIO)
+        corte, vuelta = INICIO + timedelta(hours=6), INICIO + timedelta(hours=32)       # 26 h sin enlace
+        ejecutar_hasta(s, INICIO + timedelta(days=3), [(corte, s.simulador.cortar_enlace),
+                                                         (vuelta, s.simulador.restaurar_enlace)])
+        # los datos del sector se marcan sin_dato nada más cortarse
+        sin_dato = [p for p in mensajes_de(s, "sm") if p["q"] == c.SIN_DATO]
+        self.assertTrue(sin_dato)
+        self.assertLessEqual(mensajes.leer_k(sin_dato[0]["k"]).replace(tzinfo=None), corte)
+        # el gemelo sigue decidiendo durante el corte
+        durante = [d for d in s.decision.decisiones if corte <= d.k.replace(tzinfo=None) < vuelta]
+        self.assertGreaterEqual(len(durante), 4)
+        # y estimando cada 10 minutos
+        est = [p for p in mensajes_de(s, "est") if corte < mensajes.leer_k(p["k"]).replace(tzinfo=None) <= vuelta]
+        self.assertEqual(len(est), 26 * 6)
+        self.assertIn(False, [p["valido"] for p in est])        # pasadas 6 h, la estimación se marca como fuera de validez
+        self.assertTrue(s.simulador.ordenes_perdidas)            # las órdenes no llegaron a la válvula
+        # al volver el enlace, la calidad recupera ok
+        despues = [p for p in mensajes_de(s, "sm") if mensajes.leer_k(p["k"]).replace(tzinfo=None) > vuelta]
+        self.assertEqual(despues[0]["q"], c.OK)
+
+    def test_req23_y_req24_sonda_atascada(self):
+        s = crear_sistema(RAIZ, [4], datetime(2025, 8, 22, 0, 0))
+        inicio_fallo = datetime(2025, 8, 22, 7, 0)
+        ejecutar_hasta(s, datetime(2025, 8, 22, 14, 0), [(inicio_fallo, lambda: s.simulador.atascar_sonda(4))])
+        alertas = [p for p in mensajes_de(s, "dia") if p["v"] == 1]
+        self.assertTrue(alertas, "la sonda atascada no se detectó")
+        k_alerta = mensajes.leer_k(alertas[0]["k"]).replace(tzinfo=None)
+        self.assertTrue(timedelta(minutes=110) <= k_alerta - inicio_fallo <= timedelta(minutes=130), k_alerta)
+        # desde la alerta las lecturas se etiquetan sospechosas y el modelo deja de anclarse a ellas
+        despues = [p for p in mensajes_de(s, "sm") if mensajes.leer_k(p["k"]).replace(tzinfo=None) > k_alerta]
+        self.assertTrue(despues and all(p["q"] == c.SOSPECHOSO for p in despues))
+        self.assertLessEqual(s.modelo.ultima_lectura[4].replace(tzinfo=None), k_alerta)
+
+    def test_el_modo_reproduccion_repite_el_riego_real_y_no_hace_caso_al_gemelo(self):
+        s = crear_sistema(RAIZ, [4], INICIO, modo="reproduccion")
+        ejecutar_hasta(s, INICIO + timedelta(days=2))
+        self.assertTrue(s.simulador.ordenes_recibidas)           # el gemelo ordena...
+        reales = sum(f.u for f in s.series[4].filas if INICIO <= f.ts < INICIO + timedelta(days=2))
+        enviados = sum(p["v"] for t, p in s.bus.registro if t == "sim/s4/vlv")
+        self.assertAlmostEqual(enviados, reales, places=6)         # ...pero la válvula repite la real
+
+    def test_req36_el_resultado_es_reproducible(self):
+        a = crear_sistema(RAIZ, [4], INICIO, semilla=3)
+        b = crear_sistema(RAIZ, [4], INICIO, semilla=3)
+        ejecutar_hasta(a, INICIO + timedelta(days=1))
+        ejecutar_hasta(b, INICIO + timedelta(days=1))
+        self.assertEqual([d.minutos for d in a.decision.decisiones], [d.minutos for d in b.decision.decisiones])
+
+
+if __name__ == "__main__":
+    unittest.main()
