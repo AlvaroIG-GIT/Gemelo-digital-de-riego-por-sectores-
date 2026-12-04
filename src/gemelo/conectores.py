@@ -23,6 +23,7 @@ class ConectorSim:
         bus.suscribir("sim/#", self._sim)
         bus.suscribir("arn/+/dia", self._dia)
         bus.suscribir("arn/+/cmd", self._cmd)
+        bus.suscribir("arn/+/anular", self._anular)
 
     def _publicar(self, topic, tag, v, q, k, **extra):
         self.bus.publicar(topic, crear(tag, v, q, k, **extra), retener=True)
@@ -69,6 +70,9 @@ class ConectorSim:
     def _dia(self, topic: str, p: dict) -> None:
         n = _sector(topic.split("/")[1])
         (self.sospechosos.add if p["v"] == 1 else self.sospechosos.discard)(n)
+
+    def _anular(self, topic: str, p: dict) -> None:
+        self.bus.publicar(f"sim/s{_sector(topic.split('/')[1])}/anular", {"k": p["k"]})
 
     def _cmd(self, topic: str, p: dict) -> None:
         n = _sector(topic.split("/")[1])

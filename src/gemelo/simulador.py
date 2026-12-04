@@ -31,7 +31,7 @@ def perturbar(p: Parametros) -> Parametros:
 
 class Simulador:
     def __init__(self, bus, series: dict, parametros: dict, inicio: datetime, modo: str = "lazo_cerrado",
-                 ruido: float = 0.6, semilla: int = 1):
+                 ruido: float = 0.6, semilla: int = 1, bandas: dict | None = None):
         if modo not in ("lazo_cerrado", "reproduccion"):
             raise ValueError("modo debe ser 'lazo_cerrado' o 'reproduccion'")
         self.bus, self.series, self.modo, self.ruido = bus, series, modo, ruido
@@ -46,9 +46,15 @@ class Simulador:
         self.u = {n: 0.0 for n in self.sectores}
         self._entradas_prev: dict = {}
         self._ultima_lectura: dict = {}
+        # "Planta sombra": la misma planta regada con el riego real del dataset, para comparar con el gemelo.
+        self.bandas = bandas or {}
+        self.th_sombra = dict(self.th)
+        self._prev_sombra: dict = {}
+        self.stats = {n: dict(pasos=0, banda_gemelo=0, banda_real=0, min_gemelo=0.0, min_real=0.0) for n in self.sectores}
         self.ordenes_recibidas: list = []
         self.ordenes_perdidas: list = []
         bus.suscribir("sim/+/cmd", self._on_cmd, recibir_retenidos=False)
+        bus.suscribir("sim/+/anular", self._on_anular, recibir_retenidos=False)
 
     # --- órdenes -----------------------------------------------------------------
     def _on_cmd(self, topic: str, payload: dict) -> None:
@@ -60,6 +66,10 @@ class Simulador:
         self.ordenes_recibidas.append((self.k, n, minutos))
         if self.modo == "lazo_cerrado":
             self.pendiente_min[n] += minutos
+
+    def _on_anular(self, topic: str, payload: dict) -> None:
+        if not self.enlace_caido:
+            self.pendiente_min[int(topic.split("/")[1][1:])] = 0.0
 
     # --- fallos ------------------------------------------------------------------
     def cortar_enlace(self) -> None:
@@ -74,6 +84,16 @@ class Simulador:
 
     def liberar_sonda(self, n: int) -> None:
         self.atascadas.pop(n, None)
+
+    def _acumular(self, n: int, u_real: float) -> None:
+        """Estadísticas de la comparación gemelo frente a riego real (se llama antes de decidir u del gemelo)."""
+        st = self.stats[n]
+        st["pasos"] += 1
+        if n in self.bandas:
+            lo, hi = self.bandas[n]
+            st["banda_gemelo"] += lo <= self.th[n] <= hi
+            st["banda_real"] += lo <= self.th_sombra[n] <= hi
+        st["min_real"] += u_real * 10.0
 
     # --- avance ------------------------------------------------------------------
     @property
@@ -94,9 +114,14 @@ class Simulador:
                 if not primero:
                     u0, rad0, ll0 = self._entradas_prev[n]
                     self.th[n] = float(paso(self.th[n], u0, rad0, ll0, self.planta[n]))
+                    us, rs, ls = self._prev_sombra[n]
+                    self.th_sombra[n] = float(paso(self.th_sombra[n], us, rs, ls, self.planta[n]))
+                self._prev_sombra[n] = (fila.u if fila else 0.0, ref.rad, ref.lluvia)
+                self._acumular(n, fila.u if fila else 0.0)
                 m = min(10.0, self.pendiente_min[n])
                 self.pendiente_min[n] -= m
                 self.u[n] = m / 10.0
+                self.stats[n]["min_gemelo"] += m
                 lectura = min(100.0, max(0.0, self.th[n] + self.rng.gauss(0, self.ruido)))
                 lectura = round(lectura, 1)
             else:

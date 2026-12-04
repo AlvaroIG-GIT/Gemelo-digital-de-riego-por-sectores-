@@ -44,8 +44,14 @@ class ServicioModelo:
         bus.suscribir("arn/+/sm", self._sm)
         bus.suscribir("arn/+/vlv", self._vlv)
         bus.suscribir("arn/+/cmd", self._cmd)
+        bus.suscribir("arn/+/anular", self._anular)
         bus.suscribir("arn/wx/+", self._wx)
         bus.suscribir("arn/sys/reloj", self._reloj)
+
+    def _anular(self, topic, p):
+        n = _n(topic.split("/")[1])
+        if n in self.cmd_pendiente:
+            self.cmd_pendiente[n] = 0.0
 
     def _sm(self, topic, p):
         n = _n(topic.split("/")[1])
@@ -109,9 +115,10 @@ class ServicioModelo:
                                                   valido=valido, motivo=motivo), retener=True)
         rads = _lista_prevision(self.prev, "rad", k, dec.PASOS_HORIZONTE) or [rad] * dec.PASOS_HORIZONTE
         lls = _lista_prevision(self.prev, "rain", k, dec.PASOS_HORIZONTE) or [ll] * dec.PASOS_HORIZONTE
-        h3 = predecir(self.est[n], [0.0] * dec.PASOS_HORIZONTE, rads, lls, p)[-1]
-        self.bus.publicar(f"arn/s{n}/pred3h", crear(self.maqueta.tag(n, "PRED3H"), round(h3, 3), cal.OK, k,
-                                                     valido=valido), retener=True)
+        tray = predecir(self.est[n], [0.0] * dec.PASOS_HORIZONTE, rads, lls, p)      # sin riego
+        self.bus.publicar(f"arn/s{n}/pred3h", crear(self.maqueta.tag(n, "PRED3H"), round(tray[-1], 3), cal.OK, k,
+                                                     valido=valido, trayectoria=[round(x, 2) for x in tray]),
+                          retener=True)
 
 
 class ServicioDiagnostico:
@@ -152,8 +159,17 @@ class ServicioDecision:
         self.minutos_hoy = {n: 0 for n in configs}
         self.decisiones: list = []
         bus.suscribir("arn/+/est", self._est)
+        bus.suscribir("arn/+/anular", self._anular)
         bus.suscribir("arn/wx/+", self._wx)
         bus.suscribir("arn/sys/reloj", self._reloj)
+
+    def _anular(self, topic, p):
+        """REQ-20: el agricultor anula la última orden del sector."""
+        n = _n(topic.split("/")[1])
+        ultimas = [d for d in self.decisiones if d.sector == n and d.minutos > 0 and not d.anulada]
+        if ultimas:
+            ultimas[-1].anulada = True
+            self.minutos_hoy[n] = max(0, self.minutos_hoy.get(n, 0) - ultimas[-1].minutos)
 
     def _est(self, topic, p):
         self.est[_n(topic.split("/")[1])] = (p["v"], leer_k(p["k"]), p.get("valido", True), p.get("motivo", ""))
