@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gemelo digital de riego · Panel</title>
+<style>
+:root{color-scheme:light;--bg:#f2f5f2;--panel:#fff;--ink:#1b2a22;--mut:#5f7167;--line:#d6dfd8;--azul:#1f6fb2;--verde:#2f8f5b;--ambar:#c98a1b;--rojo:#c2453a;--gris:#8a968f;--banda:rgba(47,143,91,.14)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1914;--panel:#16251d;--ink:#e5f0e9;--mut:#93a89b;--line:#29392f;--azul:#5aa9e6;--verde:#6cc38a;--ambar:#f0b04a;--rojo:#ef7a6e;--gris:#7c8a82;--banda:rgba(108,195,138,.16)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI","Avenir Next",system-ui,sans-serif}
+header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
+h1{font-size:18px;margin:0}h2{font-size:14px;margin:0 0 8px}
+#reloj{font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;margin-left:auto}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
+.ok{color:var(--verde)}.aviso{color:var(--ambar)}.mal{color:var(--rojo)}.gris{color:var(--gris)}.info{color:var(--azul)}
+button,select,input{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 10px}
+button{cursor:pointer}button:hover{border-color:var(--azul)}button.peligro{border-color:var(--rojo);color:var(--rojo)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
+#aviso{background:var(--rojo);color:#fff;padding:8px 18px}
+main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:14px;padding:14px 18px;max-width:1400px;margin:auto}
+@media(max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
+.sub{color:var(--mut);font-size:12px}
+.cifras{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:8px 0}
+.cifras div{border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.cifras span{display:block;color:var(--mut);font-size:11.5px}.cifras strong{font-size:20px;font-variant-numeric:tabular-nums}
+canvas{width:100%;height:170px;display:block}
+.fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+ul{list-style:none;margin:0;padding:0;max-height:210px;overflow:auto}li{padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
+table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}
+td.n{font-variant-numeric:tabular-nums}
+.arbol button{margin:2px 4px 2px 0;padding:3px 8px;font-size:12.5px}.arbol .sel{border-color:var(--azul);color:var(--azul)}
+.nivel{margin-left:14px}
+.leyenda span{margin-right:12px;font-size:12px}
+label{font-size:13px;margin-right:6px}
+/* esquema del sistema */
+svg#esquema{width:100%;height:auto;display:block}
+svg .txt{fill:var(--ink);font-size:12px}svg .peq{fill:var(--mut);font-size:10.5px}svg .gran{fill:var(--ink);font-size:22px;font-weight:600}
+svg .trazo{stroke:var(--gris);stroke-width:1.5;fill:none}svg .acento{stroke:var(--azul);stroke-width:2;fill:rgba(31,111,178,.10)}
+svg .tubo{stroke:var(--gris);stroke-width:7;stroke-linecap:round;opacity:.55}
+svg .tubo.fluye{stroke:var(--azul);opacity:1;stroke-dasharray:10 8;animation:fluir .5s linear infinite}
+svg .enlace{stroke:var(--verde);stroke-width:3}svg .enlace.cortado{stroke:var(--rojo);stroke-dasharray:6 5}
+svg .valvula{fill:var(--panel);stroke:var(--gris);stroke-width:2}svg .valvula.abierta{fill:var(--azul);stroke:var(--azul)}
+svg .click{cursor:pointer}
+svg .gota{opacity:0;fill:var(--azul)}svg .gota.activa{opacity:.85;animation:caer 1s linear infinite}
+svg .campo.estimado{stroke-dasharray:6 4}
+@keyframes fluir{to{stroke-dashoffset:-18}}
+@keyframes caer{from{transform:translateY(0)}to{transform:translateY(58px)}}
+@media (prefers-reduced-motion:reduce){svg .tubo.fluye,svg .gota.activa{animation:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Gemelo digital de riego</h1>
+  <span id="enlace" class="chip gris">…</span>
+  <button id="bPausa">Pausar</button>
+  <label>Velocidad <select id="velocidad">
+    <option value="60">×60 · un paso cada 10 s</option><option value="600">×600 · un paso por segundo</option>
+    <option value="1440">×1440 · un día por minuto</option><option value="3600">×3600 · 6 h por minuto</option></select></label>
+  <button id="bEnlace" class="peligro">Cortar enlace</button>
+  <span id="modo" class="sub"></span>
+  <span id="reloj">--</span>
+</header>
+<div id="aviso" hidden></div>
+<main>
+  <section>
+    <div class="card"><h2>Sistema de riego en vivo</h2>
+      <p class="sub" style="margin:0 0 6px">Cada parcela se colorea con la humedad (la estimada por el gemelo si la sonda no responde). El agua corre cuando la válvula está abierta. Pulsa una sonda o una válvula para ver sus tags.</p>
+      <svg id="esquema" viewBox="0 0 760 310" role="img" aria-label="Esquema del sistema de riego: depósito, tubería, válvulas, parcelas con sonda, pasarela y gemelo digital"></svg></div>
+    <div class="card"><h2>El gemelo frente al riego de siempre</h2>
+      <table id="comparativa"></table>
+      <p class="sub" id="notaComp" style="margin:8px 0 0">Misma planta simulada y mismo clima, con dos formas de regar: la del gemelo y el riego real reconstruido del dataset. Es una estimación en simulación: el riego real está reconstruido a partir de señales de válvula y los litros se calculan con el caudal nominal, no con un caudalímetro.</p></div>
+    <div id="sectores"></div>
+  </section>
+  <aside>
+    <div class="card"><h2>Alertas</h2><ul id="alertas"><li class="sub">Sin alertas</li></ul></div>
+    <div class="card"><h2>Decisiones de riego</h2><ul id="decisiones"><li class="sub">Aún no hay decisiones</li></ul>
+      <div class="fila"><label for="limite">Máximo diario por sector (min)</label><input id="limite" type="number" min="0" step="10" style="width:80px"><button id="bLimite">Aplicar</button></div></div>
+    <div class="card"><h2>Escenario (no se ejecuta)</h2>
+      <div class="fila"><label>Sector <select id="escSector"></select></label>
+        <label>Radiación × <input id="escRad" type="number" value="1.3" step="0.1" min="0" style="width:70px"></label>
+        <label>Lluvia × <input id="escLluvia" type="number" value="0" step="0.5" min="0" style="width:70px"></label>
+        <button id="bEsc">Simular</button></div>
+      <p id="escRes" class="sub">Ejemplo: radiación ×1,3 y sin lluvia imita una ola de calor.</p></div>
+    <div class="card"><h2>Maqueta digital</h2><div id="arbol" class="arbol"></div>
+      <p id="elSel" class="sub" style="margin:8px 0 4px"></p><table id="tagsel"></table></div>
+  </aside>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const NS = 'http://www.w3.org/2000/svg';
+const MAX = 300, PROY = 18;
+let estado = null, maqueta = null, seleccion = 'ARN-S4-PRB', esquemaListo = false;
+const hist = {};
+const claseCalidad = {ok: 'ok', saturado: 'aviso', sin_dato: 'gris', sospechoso: 'mal', invalido: 'mal'};
+const textoCalidad = {ok: 'correcta', saturado: 'saturada', sin_dato: 'sin dato', sospechoso: 'sospechosa', invalido: 'inválida'};
+const usable = q => ['ok', 'saturado'].includes(q);
+
+function aviso(texto) { const a = $('aviso'); a.textContent = texto || ''; a.hidden = !texto; }
+async function llamar(ruta, datos) {
+  const r = await fetch(ruta, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(datos)});
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'Error');
+  return j;
+}
+const control = (accion, extra) => llamar('/api/control', Object.assign({accion}, extra || {})).catch(e => aviso(e.message));
+const num = (v, d) => (v === null || v === undefined) ? '–' : Number(v).toFixed(d === undefined ? 1 : d);
+function hora(k) { return k ? k.slice(8, 10) + '/' + k.slice(5, 7) + ' ' + k.slice(11, 16) : '--'; }
+function crear(tag, clase, texto) { const e = document.createElement(tag); if (clase) e.className = clase; if (texto !== undefined) e.textContent = texto; return e; }
+function svgEl(tag, atributos, texto) {
+  const e = document.createElementNS(NS, tag);
+  Object.keys(atributos || {}).forEach(k => e.setAttribute(k, atributos[k]));
+  if (texto !== undefined) e.textContent = texto;
+  return e;
+}
+function color(nombre) { return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim(); }
+
+/* ---------- esquema del sistema ---------- */
+function crearEsquema(sectores) {
+  const svg = $('esquema'); svg.replaceChildren();
+  const N = sectores.length, x0 = 110, ancho = 630, hueco = 14, w = (ancho - (N - 1) * hueco) / N;
+  svg.appendChild(svgEl('rect', {x: 14, y: 150, width: 72, height: 86, rx: 8, class: 'trazo'}));
+  svg.appendChild(svgEl('text', {x: 50, y: 190, 'text-anchor': 'middle', class: 'txt'}, 'Depósito'));
+  svg.appendChild(svgEl('text', {x: 50, y: 206, 'text-anchor': 'middle', class: 'peq'}, 'agua'));
+  svg.appendChild(svgEl('line', {x1: 86, y1: 204, x2: x0 + ancho - w / 2, y2: 204, class: 'tubo', id: 'tuboPrincipal'}));
+  sectores.forEach((s, i) => {
+    const n = s.numero, xa = x0 + i * (w + hueco), cx = xa + w / 2;
+    svg.appendChild(svgEl('rect', {x: xa, y: 28, width: w, height: 120, rx: 10, class: 'campo trazo', id: 'campo' + n}));
+    for (let g = 0; g < 4; g++) svg.appendChild(svgEl('circle', {cx: xa + w * (0.2 + 0.2 * g), cy: 36 + (g % 2) * 14, r: 3, class: 'gota g' + n, style: 'animation-delay:' + (g * 0.25) + 's'}));
+    svg.appendChild(svgEl('text', {x: xa + 10, y: 46, class: 'txt', 'font-weight': '600'}, 'S' + n + ' · ' + s.nombre.replace(/^Sector \d+ · /, '')));
+    svg.appendChild(svgEl('text', {x: xa + w / 2, y: 96, 'text-anchor': 'middle', class: 'gran', id: 'hum' + n}, '–'));
+    svg.appendChild(svgEl('text', {x: xa + w / 2, y: 114, 'text-anchor': 'middle', class: 'peq', id: 'etq' + n}, ''));
+    svg.appendChild(svgEl('text', {x: xa + w / 2, y: 136, 'text-anchor': 'middle', class: 'peq'}, 'rango óptimo ' + s.banda[0] + '–' + s.banda[1] + (s.rol === 'secundario' ? ' · validación débil' : '')));
+    const sonda = svgEl('g', {class: 'click', id: 'sonda' + n});
+    sonda.appendChild(svgEl('line', {x1: xa + w - 22, y1: 70, x2: xa + w - 22, y2: 118, class: 'trazo', 'stroke-width': 3}));
+    sonda.appendChild(svgEl('circle', {cx: xa + w - 22, cy: 68, r: 6, class: 'trazo', id: 'bola' + n, fill: 'var(--panel)'}));
+    sonda.appendChild(svgEl('text', {x: xa + w - 22, y: 132, 'text-anchor': 'middle', class: 'peq'}, 'sonda'));
+    sonda.onclick = () => { seleccion = 'ARN-S' + n + '-PRB'; pintarArbol(); pintarTags(); };
+    svg.appendChild(sonda);
+    svg.appendChild(svgEl('line', {x1: cx, y1: 204, x2: cx, y2: 148, class: 'tubo', id: 'ramal' + n}));
+    const v = svgEl('g', {class: 'click', id: 'valv' + n});
+    v.appendChild(svgEl('circle', {cx, cy: 176, r: 12, class: 'valvula', id: 'vcirc' + n}));
+    v.appendChild(svgEl('text', {x: cx, y: 180, 'text-anchor': 'middle', class: 'peq', style: 'fill:var(--ink)'}, 'V'));
+    v.onclick = () => { seleccion = 'ARN-S' + n + '-VLV'; pintarArbol(); pintarTags(); };
+    svg.appendChild(v);
+  });
+  svg.appendChild(svgEl('rect', {x: 110, y: 246, width: 175, height: 52, rx: 8, class: 'trazo'}));
+  svg.appendChild(svgEl('text', {x: 197, y: 266, 'text-anchor': 'middle', class: 'txt', 'font-weight': '600'}, 'Pasarela de campo'));
+  svg.appendChild(svgEl('text', {x: 197, y: 284, 'text-anchor': 'middle', class: 'peq', id: 'txtGw'}, ''));
+  svg.appendChild(svgEl('line', {x1: 285, y1: 272, x2: 345, y2: 272, class: 'enlace', id: 'lineaEnlace'}));
+  svg.appendChild(svgEl('rect', {x: 345, y: 246, width: 190, height: 52, rx: 8, class: 'acento'}));
+  svg.appendChild(svgEl('text', {x: 440, y: 266, 'text-anchor': 'middle', class: 'txt', 'font-weight': '600'}, 'Gemelo digital'));
+  svg.appendChild(svgEl('text', {x: 440, y: 284, 'text-anchor': 'middle', class: 'peq'}, 'estima, prevé y decide'));
+  svg.appendChild(svgEl('line', {x1: 590, y1: 272, x2: 535, y2: 272, class: 'trazo', 'stroke-width': 2}));
+  svg.appendChild(svgEl('rect', {x: 590, y: 246, width: 150, height: 52, rx: 8, class: 'trazo'}));
+  svg.appendChild(svgEl('text', {x: 665, y: 266, 'text-anchor': 'middle', class: 'txt', 'font-weight': '600'}, 'Meteorología'));
+  svg.appendChild(svgEl('text', {x: 665, y: 284, 'text-anchor': 'middle', class: 'peq', id: 'txtMeteo'}, ''));
+  esquemaListo = true;
+}
+
+function colorHumedad(v) {
+  const t = Math.max(0, Math.min(100, v));
+  return 'hsl(' + Math.round(28 + t * 1.05) + ',55%,45%)';
+}
+
+function actualizarEsquema() {
+  if (!esquemaListo) return;
+  let alguna = false;
+  estado.sectores.forEach(s => {
+    const n = s.numero, sm = s.sm, ok = sm && sm.v !== null && usable(sm.q);
+    const valor = ok ? sm.v : (s.est ? s.est.v : null);
+    const campo = $('campo' + n);
+    if (valor === null || valor === undefined) { $('hum' + n).textContent = '–'; $('etq' + n).textContent = 'sin datos'; }
+    else {
+      const c = colorHumedad(valor);
+      campo.setAttribute('fill', c.replace('hsl', 'hsla').replace(')', ',0.30)'));
+      campo.style.stroke = c;
+      $('hum' + n).textContent = num(valor);
+      $('etq' + n).textContent = ok ? 'medida de la sonda' : 'estimada por el gemelo (sonda ' + (textoCalidad[sm ? sm.q : 'sin_dato'] || 'sin dato') + ')';
+    }
+    campo.classList.toggle('estimado', !ok);
+    const abierta = s.valvula !== null && s.valvula !== undefined && s.valvula > 0;
+    alguna = alguna || abierta;
+    $('ramal' + n).classList.toggle('fluye', abierta);
+    $('vcirc' + n).classList.toggle('abierta', abierta);
+    document.querySelectorAll('.g' + n).forEach(g => g.classList.toggle('activa', abierta));
+    $('bola' + n).style.stroke = color('--' + ({ok: 'verde', aviso: 'ambar', mal: 'rojo', gris: 'gris'}[claseCalidad[sm ? sm.q : 'sin_dato']] || 'gris'));
+  });
+  $('tuboPrincipal').classList.toggle('fluye', alguna);
+  const enlace = estado.enlace === 1;
+  $('lineaEnlace').classList.toggle('cortado', !enlace);
+  $('txtGw').textContent = enlace ? 'enlace activo' : 'ENLACE CAÍDO';
+  const t = estado.tags || {}, f = x => t[x] ? Number(t[x].v) : null;
+  $('txtMeteo').textContent = f('ARN.WX.T') === null ? '' : num(f('ARN.WX.T')) + ' °C · ' + num(f('ARN.WX.RAD'), 0) + ' W/m²';
+}
+
+/* ---------- comparativa gemelo / riego de siempre ---------- */
+function actualizarComparativa() {
+  const t = $('comparativa'); t.replaceChildren();
+  const cab = t.insertRow();
+  ['Sector', 'Tiempo en rango: gemelo', 'Tiempo en rango: riego de siempre', 'Válvula abierta: gemelo', 'Válvula abierta: riego de siempre', 'Agua estimada: gemelo → siempre', 'Ahorro estimado'].forEach(x => cab.appendChild(crear('th', '', x)));
+  estado.sectores.forEach(s => {
+    const c = s.comparativa, f = t.insertRow();
+    if (!c) { f.insertCell().textContent = s.nombre; const m = f.insertCell(); m.colSpan = 6; m.textContent = 'Sin comparación en este modo'; return; }
+    const vals = [s.nombre, c.banda_gemelo + ' %', c.banda_real + ' %', c.min_gemelo + ' min', c.min_real + ' min',
+      c.litros_gemelo + ' L → ' + c.litros_real + ' L', c.ahorro_pct === null ? '–' : (c.ahorro_pct >= 0 ? c.ahorro_pct + ' % menos' : (-c.ahorro_pct) + ' % más')];
+    vals.forEach((x, i) => { const td = f.insertCell(); td.textContent = x; if (i > 0) td.className = 'n'; });
+  });
+}
+
+/* ---------- tarjetas por sector ---------- */
+function crearTarjeta(s) {
+  const n = s.numero, c = crear('div', 'card'); c.id = 'sec' + n;
+  c.innerHTML = '<div class="fila" style="margin:0"><h2 style="margin:0"></h2><span class="sub"></span><span class="chip" data-r="sonda"></span><span class="chip" data-r="diag"></span></div>' +
+    '<div class="cifras"><div><span>Sonda</span><strong data-r="sm">–</strong></div><div><span>Estimación del gemelo</span><strong data-r="est">–</strong></div>' +
+    '<div><span>Previsión a 3 h (sin riego)</span><strong data-r="pred">–</strong></div><div><span>Válvula</span><strong data-r="vlv">–</strong></div></div>' +
+    '<canvas></canvas><div class="leyenda sub"><span style="color:var(--azul)">━ sonda</span><span style="color:var(--ambar)">━ con el riego de siempre (simulado)</span><span style="color:var(--verde)">┅ previsión del gemelo a 3 h</span><span style="color:var(--azul)">▮ riego del gemelo</span></div>' +
+    '<div class="fila"><button data-r="atascar">Atascar la sonda (demo)</button><button data-r="anular">Anular la última orden</button><span class="sub" data-r="hoy"></span></div>';
+  c.querySelector('h2').textContent = s.nombre;
+  c.querySelector('.sub').textContent = 'rango óptimo ' + s.banda[0] + '–' + s.banda[1] + ' · ' + s.rol + (s.rol === 'secundario' ? ' · validación débil' : '');
+  c.querySelector('[data-r=atascar]').onclick = () => control(estado.sectores.find(x => x.numero === n).atascada ? 'liberar' : 'atascar', {sector: n});
+  c.querySelector('[data-r=anular]').onclick = () => control('anular', {sector: n});
+  $('sectores').appendChild(c);
+  hist[n] = [];
+  const op = document.createElement('option'); op.value = n; op.textContent = s.nombre; $('escSector').appendChild(op);
+}
+
+function actualizarTarjeta(s) {
+  const c = $('sec' + s.numero), r = k => c.querySelector('[data-r=' + k + ']');
+  const sm = s.sm, est = s.est, dia = s.dia;
+  r('sm').textContent = sm && sm.v !== null ? num(sm.v) : '–';
+  const q = sm ? sm.q : 'sin_dato';
+  r('sonda').className = 'chip ' + (claseCalidad[q] || 'gris'); r('sonda').textContent = 'sonda ' + (textoCalidad[q] || q);
+  r('est').textContent = est ? num(est.v) : '–';
+  r('pred').textContent = s.pred3h ? num(s.pred3h.v) : '–';
+  r('vlv').textContent = s.valvula === null || s.valvula === undefined ? '–' : (s.valvula > 0 ? 'abierta' : 'cerrada');
+  const d = dia ? dia.v : 0;
+  r('diag').className = 'chip ' + (d === 1 ? 'mal' : d === 2 ? 'gris' : 'ok');
+  r('diag').textContent = d === 1 ? 'diagnóstico: sospechosa' : d === 2 ? 'diagnóstico: sin dato' : 'diagnóstico: correcta';
+  r('atascar').textContent = s.atascada ? 'Liberar la sonda' : 'Atascar la sonda (demo)';
+  r('hoy').textContent = 'riego ordenado hoy: ' + s.minutos_hoy + ' min' + (est && est.valido === false ? ' · estimación fuera de validez' : '');
+  dibujar(s);
+}
+
+function registrar(s) {
+  const h = hist[s.numero], k = estado.k;
+  if (h.length && h[h.length - 1].k === k) return;
+  h.push({k, sm: s.sm && s.sm.v !== null && ['ok', 'saturado', 'sospechoso'].includes(s.sm.q) ? s.sm.v : null,
+          est: s.est ? s.est.v : null, sombra: s.sombra, vlv: s.valvula || 0});
+  if (h.length > MAX) h.shift();
+}
+
+function dibujar(s) {
+  const cv = $('sec' + s.numero).querySelector('canvas'), h = hist[s.numero], dpr = window.devicePixelRatio || 1;
+  const W = cv.clientWidth, H = cv.clientHeight; cv.width = W * dpr; cv.height = H * dpr;
+  const g = cv.getContext('2d'); g.scale(dpr, dpr);
+  const total = MAX + PROY, pl = 30, pb = 16, pt = 6, pr = 6, X = i => pl + i / (total - 1) * (W - pl - pr);
+  const Y = v => pt + (1 - v / 100) * (H - pt - pb);
+  g.fillStyle = color('--banda'); g.fillRect(pl, Y(s.banda[1]), W - pl - pr, Y(s.banda[0]) - Y(s.banda[1]));
+  g.strokeStyle = color('--line'); g.fillStyle = color('--mut'); g.font = '11px sans-serif';
+  for (let v = 0; v <= 100; v += 25) { g.beginPath(); g.moveTo(pl, Y(v)); g.lineTo(W - pr, Y(v)); g.stroke(); g.fillText(v, 2, Y(v) + 4); }
+  const off = MAX - h.length;
+  g.fillStyle = color('--azul'); g.globalAlpha = .35;
+  h.forEach((p, i) => { if (p.vlv > 0) g.fillRect(X(i + off) - 1, H - pb - 10, 2, 10); });
+  g.globalAlpha = 1;
+  g.strokeStyle = color('--line'); g.setLineDash([3, 3]); g.beginPath(); g.moveTo(X(MAX - 1), pt); g.lineTo(X(MAX - 1), H - pb); g.stroke(); g.setLineDash([]);
+  const linea = (campo, col, discontinua, ancho) => {
+    g.beginPath(); g.strokeStyle = color(col); g.lineWidth = ancho; g.setLineDash(discontinua ? [4, 3] : []);
+    let abierto = false;
+    h.forEach((p, i) => { const v = p[campo]; if (v === null || v === undefined) { abierto = false; return; }
+      if (!abierto) { g.moveTo(X(i + off), Y(v)); abierto = true; } else g.lineTo(X(i + off), Y(v)); });
+    g.stroke(); g.setLineDash([]);
+  };
+  linea('sombra', '--ambar', false, 1.6); linea('sm', '--azul', false, 1.6);
+  if (s.trayectoria && h.length) {                      // lo que el gemelo espera para las próximas 3 h si no se riega
+    g.beginPath(); g.strokeStyle = color('--verde'); g.lineWidth = 2; g.setLineDash([4, 3]);
+    const ultimo = h[h.length - 1], i0 = MAX - 1;
+    if (ultimo.est !== null && ultimo.est !== undefined) g.moveTo(X(i0), Y(ultimo.est));
+    s.trayectoria.forEach((v, j) => g.lineTo(X(i0 + 1 + j), Y(v)));
+    g.stroke(); g.setLineDash([]);
+  }
+  g.fillStyle = color('--mut'); g.fillText('próx. 3 h', X(MAX - 1) + 4, pt + 10);
+}
+
+/* ---------- laterales ---------- */
+function lista(ul, filas, vacio) {
+  ul.replaceChildren();
+  if (!filas.length) { ul.appendChild(crear('li', 'sub', vacio)); return; }
+  filas.forEach(f => ul.appendChild(f));
+}
+
+function actualizarLaterales() {
+  lista($('alertas'), estado.alertas.map(a => { const li = crear('li'); li.appendChild(crear('span', 'chip ' + (a.nivel === 'alta' ? 'mal' : a.nivel === 'media' ? 'aviso' : 'info'), a.nivel));
+    li.appendChild(crear('span', 'nivel', hora(a.k) + ' · ' + a.texto)); return li; }), 'Sin alertas');
+  lista($('decisiones'), estado.decisiones.map(d => crear('li', d.anulada ? 'gris' : '',
+    hora(d.k) + ' · sector ' + d.sector + ' · ' + d.minutos + ' min' + (d.anulada ? ' (anulada)' : '') + ' — ' + d.motivo)), 'Aún no hay decisiones');
+  if (document.activeElement !== $('limite')) $('limite').value = estado.limite_diario === null ? '' : estado.limite_diario;
+}
+
+function elementos() {
+  const lista = [];
+  const rec = (e, nivel) => { lista.push(Object.assign({nivel}, e)); (e.hijos || []).forEach(h => rec(h, nivel + 1)); };
+  if (maqueta) rec(maqueta.raiz, 0);
+  return lista;
+}
+
+function pintarTags() {
+  const el = elementos().find(e => e.id === seleccion);
+  $('elSel').textContent = el ? el.id + ' · ' + el.nombre : '';
+  const t = $('tagsel'); t.replaceChildren();
+  const cab = t.insertRow(); ['Tag', 'V', 'Q', 'K'].forEach(x => cab.appendChild(crear('th', '', x)));
+  ((el && el.tags) || []).forEach(tag => { const d = (estado.tags || {})[tag], f = t.insertRow();
+    [tag, d ? num(d.v, 2) : '–', d ? d.q : '–', d ? hora(d.k) : '–'].forEach(x => f.insertCell().textContent = x); });
+  if (el && !(el.tags || []).length) { const f = t.insertRow(); f.insertCell().textContent = 'Este elemento no tiene tags propios'; }
+}
+
+function pintarArbol() {
+  const a = $('arbol'); a.replaceChildren();
+  elementos().forEach(e => { const b = crear('button', e.id === seleccion ? 'sel' : '', e.id); b.title = e.nombre;
+    b.style.marginLeft = (e.nivel * 10) + 'px'; b.onclick = () => { seleccion = e.id; pintarArbol(); pintarTags(); }; a.appendChild(b); });
+}
+
+function actualizar() {
+  if (!estado) return;
+  aviso('');
+  estado.sectores.forEach(s => { if (!$('sec' + s.numero)) crearTarjeta(s); registrar(s); actualizarTarjeta(s); });
+  if (!esquemaListo) crearEsquema(estado.sectores);
+  actualizarEsquema(); actualizarComparativa();
+  $('reloj').textContent = hora(estado.k);
+  const en = $('enlace'); en.className = 'chip ' + (estado.enlace === 1 ? 'ok' : 'mal'); en.textContent = estado.enlace === 1 ? 'Enlace con el activo: activo' : 'Enlace con el activo: CAÍDO';
+  $('bEnlace').textContent = estado.enlace === 1 ? 'Cortar enlace' : 'Restaurar enlace';
+  $('bPausa').textContent = estado.pausado ? 'Reanudar' : 'Pausar';
+  $('modo').textContent = estado.modo === 'lazo_cerrado' ? 'lazo cerrado sobre simulador' : 'reproducción de datos reales (lazo abierto)';
+  if (document.activeElement !== $('velocidad')) $('velocidad').value = String(estado.velocidad);
+  actualizarLaterales(); pintarTags();
+}
+
+async function prerrellenar() {
+  for (const s of estado.sectores) {
+    try {
+      const r = await (await fetch('/api/serie?sector=' + s.numero + '&horas=48')).json();
+      const porK = {};
+      r.sm.forEach(([k, v, q]) => { porK[k] = porK[k] || {k}; porK[k].sm = v !== null && ['ok', 'saturado', 'sospechoso'].includes(q) ? v : null; });
+      r.est.forEach(([k, v]) => { porK[k] = porK[k] || {k}; porK[k].est = v; });
+      (r.vlv || []).forEach(([k, v]) => { porK[k] = porK[k] || {k}; porK[k].vlv = v; });
+      hist[s.numero] = Object.values(porK).sort((a, b) => a.k < b.k ? -1 : 1).slice(-MAX)
+        .map(p => ({k: p.k, sm: p.sm === undefined ? null : p.sm, est: p.est === undefined ? null : p.est, sombra: null, vlv: p.vlv || 0}));
+    } catch (e) { /* sin histórico: la gráfica se llena en directo */ }
+  }
+}
+
+$('bPausa').onclick = () => control(estado && estado.pausado ? 'reanudar' : 'pausar');
+$('velocidad').onchange = e => control('velocidad', {valor: Number(e.target.value)});
+$('bEnlace').onclick = () => control(estado.enlace === 1 ? 'cortar_enlace' : 'restaurar_enlace');
+$('bLimite').onclick = () => control('limite', {minutos: $('limite').value});
+$('bEsc').onclick = async () => {
+  try {
+    const r = await llamar('/api/escenario', {sector: Number($('escSector').value), factor_rad: Number($('escRad').value), factor_lluvia: Number($('escLluvia').value)});
+    $('escRes').textContent = 'Humedad actual ' + r.humedad_actual + '. Sin regar, a 3 h: ' + r.sin_riego_3h + '. El gemelo ordenaría ' + r.minutos + ' min (' + r.motivo + '), y a 3 h quedaría en ' + r.con_decision_3h + '. ' + r.aviso;
+  } catch (e) { $('escRes').textContent = e.message; }
+};
+
+(async function iniciar() {
+  try {
+    maqueta = await (await fetch('/api/maqueta')).json();
+    estado = await (await fetch('/api/estado')).json();
+    estado.sectores.forEach(crearTarjeta);
+    await prerrellenar();
+    pintarArbol(); actualizar();
+    const es = new EventSource('/api/eventos');
+    es.onmessage = e => { estado = JSON.parse(e.data); actualizar(); };
+    es.onerror = () => aviso('Se ha perdido la conexión con el servidor del panel. Comprueba que sigue en marcha.');
+  } catch (e) { aviso('No se pudo cargar el panel: ' + e.message); }
+})();
+</script>
+</body>
+</html>
