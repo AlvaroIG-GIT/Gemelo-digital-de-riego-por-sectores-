@@ -52,15 +52,18 @@ def ejecutar(sistema, dias: float, eventos: list, salida_csv=None, verbose: bool
             w.writerows(filas)
     resumen = {}
     for n in sectores:
-        ordenados = sum(d.minutos for d in sistema.decision.decisiones if d.sector == n)
-        resumen[n] = dict(en_banda_pct=100 * en_banda[n] / max(1, len(filas) // len(sectores)), minutos_gemelo=ordenados)
+        st, caudal = sim.stats[n], sistema.maqueta.sector(n).caudal_lmin
+        pasos = max(1, st["pasos"])
+        resumen[n] = dict(en_banda_pct=100 * st["banda_gemelo"] / pasos, en_banda_real_pct=100 * st["banda_real"] / pasos,
+                          minutos_gemelo=round(st["min_gemelo"]), minutos_real=round(st["min_real"]),
+                          litros_gemelo=round(st["min_gemelo"] * caudal), litros_real=round(st["min_real"] * caudal))
     return resumen
 
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--sectores", type=int, nargs="+", default=[4, 5])
-    ap.add_argument("--inicio", type=_fecha, default=_fecha("2025-08-20T00:00"))
+    ap.add_argument("--sectores", type=int, nargs="+", default=[1, 4, 5])
+    ap.add_argument("--inicio", type=_fecha, default=_fecha("2025-06-10T00:00"))
     ap.add_argument("--dias", type=float, default=3)
     ap.add_argument("--modo", choices=["lazo_cerrado", "reproduccion"], default="lazo_cerrado")
     ap.add_argument("--cortar-enlace", nargs=2, metavar=("INSTANTE", "HORAS"))
@@ -92,9 +95,15 @@ def main(argv=None) -> None:
         if topic.endswith("/dia") and topic.startswith("arn/"):
             estado = {0: "correcta", 1: "SOSPECHOSA", 2: "sin dato"}[msg["v"]]
             print(f"  {msg['k']}  {msg['tag']}  {estado}  {msg.get('motivo', '')}")
-    print("\nResumen (estimación en simulación)")
+    print("\nGemelo frente al riego de siempre (misma planta simulada y mismo clima; estimación, no medición)")
     for n, r in resumen.items():
-        print(f"  S{n}: {r['en_banda_pct']:.0f} % del tiempo en el rango óptimo · {r['minutos_gemelo']} min de riego ordenados")
+        if r["litros_real"]:
+            d = 100 * (1 - r["litros_gemelo"] / r["litros_real"])
+            ahorro = f"{d:.0f} % menos agua" if d >= 0 else f"{-d:.0f} % más agua"
+        else:
+            ahorro = "sin riego real que comparar"
+        print(f"  S{n}: en rango {r['en_banda_pct']:.0f} % (gemelo) frente a {r['en_banda_real_pct']:.0f} % (riego de siempre) · "
+              f"válvula {r['minutos_gemelo']} min frente a {r['minutos_real']} min · {ahorro}")
     print(f"\nÓrdenes que no llegaron a la válvula por enlace caído: {len(sim.ordenes_perdidas)}")
     if a.salida:
         print(f"Serie completa guardada en {a.salida}")

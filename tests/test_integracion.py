@@ -119,6 +119,35 @@ class TestSistema(unittest.TestCase):
         ejecutar_hasta(b, INICIO + timedelta(days=1))
         self.assertEqual([d.minutos for d in a.decision.decisiones], [d.minutos for d in b.decision.decisiones])
 
+    def test_la_comparativa_usa_el_riego_real_del_dataset_y_las_ordenes_del_gemelo(self):
+        inicio = datetime(2025, 6, 10, 0, 0)
+        s = crear_sistema(RAIZ, [4], inicio)
+        ejecutar_hasta(s, inicio + timedelta(days=2))
+        st = s.simulador.stats[4]
+        self.assertEqual(st["pasos"], 288)
+        reales = sum(f.u for f in s.series[4].filas if inicio <= f.ts < inicio + timedelta(days=2)) * 10
+        self.assertAlmostEqual(st["min_real"], reales, places=6)
+        abiertos = sum(p["v"] * 10 for t, p in s.bus.registro if t == "sim/s4/vlv")
+        self.assertAlmostEqual(st["min_gemelo"], abiertos, places=6)
+        self.assertNotEqual(s.simulador.th[4], s.simulador.th_sombra[4])      # dos formas de regar, dos resultados
+
+    def test_la_prevision_a_3_horas_lleva_su_trayectoria(self):
+        s = crear_sistema(RAIZ, [4], INICIO)
+        ejecutar_hasta(s, INICIO + timedelta(hours=6))
+        mensajes_pred = mensajes_de(s, "pred3h")
+        self.assertTrue(mensajes_pred)
+        for p in mensajes_pred:
+            self.assertEqual(len(p["trayectoria"]), 18)
+            self.assertAlmostEqual(p["trayectoria"][-1], p["v"], delta=0.01)
+
+    def test_el_resumen_de_la_demo_compara_con_el_riego_real(self):
+        from gemelo.ejecutar_local import ejecutar
+        s = crear_sistema(RAIZ, [4, 5], datetime(2025, 6, 10), guardar_registro=False)
+        resumen = ejecutar(s, 1, [], verbose=False)
+        for n in (4, 5):
+            for campo in ("en_banda_pct", "en_banda_real_pct", "minutos_gemelo", "minutos_real", "litros_gemelo", "litros_real"):
+                self.assertIn(campo, resumen[n])
+
 
 if __name__ == "__main__":
     unittest.main()
