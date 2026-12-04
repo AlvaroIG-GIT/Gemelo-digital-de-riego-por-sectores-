@@ -39,6 +39,10 @@ class BusMemoria:
                 if coincide(patron, topic):
                     callback(topic, payload)
 
+    def retenidos(self) -> dict:
+        """Copia de todos los mensajes retenidos (último valor de cada topic)."""
+        return dict(self._retenidos)
+
     def ultimo(self, topic: str):
         """Último mensaje retenido de un topic (o None)."""
         return self._retenidos.get(topic)
