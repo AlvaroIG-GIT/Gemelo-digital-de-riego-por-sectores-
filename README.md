@@ -12,7 +12,8 @@ Proyecto de la asignatura de Gemelos Digitales. Gemelo digital de una explotaci�
 | Interfaces y catálogo de tags | Hecho |
 | Arquitectura y documento de diseño | Hecho |
 | Maqueta digital | Hecho |
-| Servicios, simulador en tiempo real y panel | Pendiente |
+| Núcleo, simulador, conectores y servicios (ejecución local) | Hecho |
+| Panel web | Hecho |
 | Despliegue con Docker | Pendiente |
 | Verificación y plan de sostenimiento | Pendiente |
 
@@ -47,6 +48,18 @@ No se incluyen `raw_measurements.csv` (249 MB) y `raw_actuators.csv` (137 MB) po
 1. Instala Python 3.11 o superior y las librerías `pandas`, `numpy`, `scipy`, `matplotlib` y `jupyter`.
 2. Abre `cuaderno/gemelo_riego_arnesano.ipynb` y ejecuta todas las celdas. Encuentra los datos en `datos/arnesano` sin configurar nada.
 3. Los resultados se guardan en `cuaderno/salidas/`.
+
+## Cómo ejecutar el gemelo en local
+
+    python -m unittest discover -s tests -t .       # 71 pruebas automáticas
+    python ejecutar_local.py --dias 3                # demo en terminal
+    python iniciar_panel.py --puerto 8765            # panel web en http://127.0.0.1:8765
+
+## Código
+
+- `src/gemelo/`: calidad del dato, mensajes, maqueta, modelo, decisión, diagnóstico, simulador, conectores, servicios, histórico y panel.
+- `tests/`: pruebas automáticas de cada requisito.
+- `ejecutar_local.py` e `iniciar_panel.py`: lanzadores de la demo en terminal y del panel web.
 
 ## Sectores y alcance
 
