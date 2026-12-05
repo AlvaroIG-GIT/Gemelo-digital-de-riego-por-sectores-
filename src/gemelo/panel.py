@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import signal
 import threading
 import time
 import webbrowser
@@ -246,7 +247,12 @@ def crear_servidor(panel: Panel, host: str = "127.0.0.1", puerto: int = 8080) ->
                     if panel.s.historico is None:
                         raise ValueError("El histórico no está activado")
                     self._json(panel.s.historico.consultar(q["tag"], q.get("desde"), q.get("hasta"),
-                                                           int(q["limite"]) if "limite" in q else None))
+                                                           int(q["limite"]) if "limite" in q else None,
+                                                           q.get("sesion", "actual")))
+                elif url.path == "/api/sesiones":
+                    if panel.s.historico is None:
+                        raise ValueError("El histórico no está activado")
+                    self._json(panel.s.historico.sesiones())
                 elif url.path == "/api/eventos":
                     self._eventos()
                 else:
@@ -290,34 +296,45 @@ def crear_servidor(panel: Panel, host: str = "127.0.0.1", puerto: int = 8080) ->
     return servidor
 
 
-def main(argv=None) -> None:
-    from .sistema import crear_sistema
+def crear_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(description="Panel web del gemelo digital de riego")
     ap.add_argument("--sectores", type=int, nargs="+", default=[1, 4, 5])
     ap.add_argument("--inicio", default="2025-06-10T00:00", help="instante de arranque (por defecto, un periodo con riego real denso)")
     ap.add_argument("--modo", choices=["lazo_cerrado", "reproduccion"], default="lazo_cerrado")
     ap.add_argument("--velocidad", type=float, default=600.0, help="factor frente al tiempo real (x600 = 1 paso/s)")
     ap.add_argument("--precalentar", type=float, default=12.0, help="horas simuladas antes de abrir el panel")
+    ap.add_argument("--host", default="127.0.0.1", help="en un contenedor se usa 0.0.0.0 (el puerto se publica solo en local)")
     ap.add_argument("--puerto", type=int, default=8080)
     ap.add_argument("--historico", default=str(RAIZ / "salidas_ejecucion" / "historico.sqlite"))
+    ap.add_argument("--conservar-historico", action="store_true",
+                    help="no borra el histórico al arrancar: cada arranque añade una sesión nueva")
     ap.add_argument("--sin-navegador", action="store_true")
-    a = ap.parse_args(argv)
+    return ap
+
+
+def main(argv=None) -> None:
+    from .sistema import crear_sistema
+    a = crear_parser().parse_args(argv)
 
     ruta = Path(a.historico)
     ruta.parent.mkdir(parents=True, exist_ok=True)
-    if ruta.exists():
-        ruta.unlink()                                   # cada arranque empieza un histórico nuevo
+    if ruta.exists() and not a.conservar_historico:
+        ruta.unlink()                                   # sin --conservar-historico, cada arranque empieza un histórico nuevo
         for sufijo in ("-wal", "-shm"):
             Path(str(ruta) + sufijo).unlink(missing_ok=True)
     sistema = crear_sistema(RAIZ, a.sectores, datetime.fromisoformat(a.inicio), a.modo, ruta_historico=ruta)
     panel = Panel(sistema, a.velocidad)
     panel.precalentar(a.precalentar)
     panel.iniciar()
-    servidor = crear_servidor(panel, puerto=a.puerto)
+    servidor = crear_servidor(panel, host=a.host, puerto=a.puerto)
     url = f"http://127.0.0.1:{a.puerto}"
-    print(f"Panel del gemelo en {url}   (Ctrl+C para parar)")
+    print(f"Panel del gemelo en {url}   (Ctrl+C para parar)", flush=True)
     if not a.sin_navegador:
         webbrowser.open(url)
+
+    def parar(*_):                                      # docker stop envía SIGTERM: se cierra guardando el histórico
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, parar)
     try:
         servidor.serve_forever()
     except KeyboardInterrupt:
@@ -327,6 +344,7 @@ def main(argv=None) -> None:
         servidor.server_close()
         if sistema.historico:
             sistema.historico.cerrar()
+        print("Panel detenido; histórico guardado.", flush=True)
 
 
 if __name__ == "__main__":
