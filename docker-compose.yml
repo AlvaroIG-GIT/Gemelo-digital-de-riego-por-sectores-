@@ -1,0 +1,26 @@
+# Arranque:  docker compose up -d --build        Parada:  docker compose down
+# Panel en http://127.0.0.1:8765  (para otro puerto:  PUERTO_PANEL=9000 docker compose up -d)
+name: gemelo-riego
+
+services:
+  gemelo:
+    build: .
+    image: gemelo-riego:latest
+    command: ["python", "iniciar_panel.py", "--host", "0.0.0.0", "--puerto", "8765", "--sin-navegador", "--conservar-historico"]
+    ports:
+      - "127.0.0.1:${PUERTO_PANEL:-8765}:8765"      # solo accesible desde el propio equipo
+    volumes:
+      - historico:/app/salidas_ejecucion              # histórico SQLite: sobrevive a los reinicios
+      - ./copias:/app/copias                          # copias de seguridad, visibles en el equipo
+      - ./datos:/app/datos:ro                         # dataset de Arnesano (solo lectura)
+    restart: unless-stopped
+    stop_grace_period: 15s                            # tiempo para cerrar guardando el histórico
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8765/api/estado', timeout=3).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 40s
+
+volumes:
+  historico:

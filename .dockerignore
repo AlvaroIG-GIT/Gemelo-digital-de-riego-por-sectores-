@@ -1,0 +1,12 @@
+.git
+.gitignore
+**/__pycache__
+*.pyc
+datos
+docs
+cuaderno/*.ipynb
+cuaderno/salidas/figuras
+maqueta/*.png
+salidas_ejecucion
+copias
+*.zip

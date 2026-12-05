@@ -1,0 +1,11 @@
+# Entorno de desarrollo: usa el código y la maqueta del repositorio sin reconstruir la imagen y
+# empieza un histórico nuevo en cada arranque.
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+services:
+  gemelo:
+    command: ["python", "iniciar_panel.py", "--host", "0.0.0.0", "--puerto", "8765", "--sin-navegador", "--velocidad", "60"]
+    volumes:
+      - ./src:/app/src
+      - ./maqueta:/app/maqueta
+      - ./cuaderno/salidas:/app/cuaderno/salidas
+    restart: "no"
