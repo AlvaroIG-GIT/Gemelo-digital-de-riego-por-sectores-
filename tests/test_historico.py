@@ -48,6 +48,38 @@ class TestHistoricoBasico(unittest.TestCase):
         bus.publicar("arn/wx/rad_fc", {"tag": "ARN.WX.RAD_FC", "v": [1.0, 2.5], "q": "ok", "k": "2025-08-20T10:00:00Z"})
         self.assertEqual(h.consultar("ARN.WX.RAD_FC")[0]["v"], [1.0, 2.5])
 
+    def test_cada_arranque_es_una_sesion_y_los_datos_anteriores_se_conservan(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "historico.sqlite"
+            bus1 = BusMemoria()
+            h1 = Historico(bus1, ruta)
+            bus1.publicar("arn/s4/sm", {"tag": "ARN.S4.SM", "v": 1.0, "q": "ok", "k": "2025-08-20T10:00:00Z"})
+            h1.cerrar()
+            bus2 = BusMemoria()
+            h2 = Historico(bus2, ruta)                              # reinicio: sesión nueva
+            bus2.publicar("arn/s4/sm", {"tag": "ARN.S4.SM", "v": 2.0, "q": "ok", "k": "2025-08-20T10:00:00Z"})
+            self.assertNotEqual(h1.sesion, h2.sesion)
+            self.assertEqual([m["v"] for m in h2.consultar("ARN.S4.SM")], [1.0, 2.0])                # todas
+            self.assertEqual([m["v"] for m in h2.consultar("ARN.S4.SM", sesion="actual")], [2.0])
+            self.assertEqual([m["v"] for m in h2.consultar("ARN.S4.SM", sesion=h1.sesion)], [1.0])
+            self.assertEqual([s["mensajes"] for s in h2.sesiones()], [1, 1])
+            h2.cerrar()
+
+    def test_una_base_de_una_version_anterior_sin_sesiones_se_migra(self):
+        import sqlite3
+        with tempfile.TemporaryDirectory() as tmp:
+            ruta = Path(tmp) / "antigua.sqlite"
+            con = sqlite3.connect(ruta)
+            for tabla in ("datos_brutos", "resultados"):
+                con.execute(f"CREATE TABLE {tabla} (id INTEGER PRIMARY KEY, topic TEXT, tag TEXT, k TEXT, v TEXT, q TEXT, extra TEXT)")
+            con.execute("INSERT INTO datos_brutos (topic, tag, k, v, q, extra) VALUES ('arn/s4/sm','ARN.S4.SM','2025-08-20T10:00:00Z','5.0','ok','{}')")
+            con.commit()
+            con.close()
+            h = Historico(BusMemoria(), ruta)
+            self.assertEqual(h.consultar("ARN.S4.SM")[0]["v"], 5.0)
+            self.assertEqual(h.sesiones()[0]["sesion"], "anterior")
+            h.cerrar()
+
 
 @unittest.skipUnless(HAY_DATOS, "falta el dataset en datos/")
 class TestHistoricoConElSistema(unittest.TestCase):
