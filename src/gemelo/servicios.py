@@ -113,12 +113,14 @@ class ServicioModelo:
         valido, motivo = validez(self.est[n], cfg.rango_validado, horas)
         self.bus.publicar(f"arn/s{n}/est", crear(self.maqueta.tag(n, "EST"), round(self.est[n], 3), cal.OK, k,
                                                   valido=valido, motivo=motivo), retener=True)
-        rads = _lista_prevision(self.prev, "rad", k, dec.PASOS_HORIZONTE) or [rad] * dec.PASOS_HORIZONTE
-        lls = _lista_prevision(self.prev, "rain", k, dec.PASOS_HORIZONTE) or [ll] * dec.PASOS_HORIZONTE
-        tray = predecir(self.est[n], [0.0] * dec.PASOS_HORIZONTE, rads, lls, p)      # sin riego
-        self.bus.publicar(f"arn/s{n}/pred3h", crear(self.maqueta.tag(n, "PRED3H"), round(tray[-1], 3), cal.OK, k,
-                                                     valido=valido, trayectoria=[round(x, 2) for x in tray]),
-                          retener=True)
+        pasos = 2 * dec.PASOS_HORIZONTE                                                   # 6 h
+        rads = _lista_prevision(self.prev, "rad", k, pasos) or [rad] * pasos
+        lls = _lista_prevision(self.prev, "rain", k, pasos) or [ll] * pasos
+        tray = predecir(self.est[n], [0.0] * pasos, rads, lls, p)                         # sin riego
+        previsiones = {"1h": round(tray[5], 2), "3h": round(tray[17], 2), "6h": round(tray[35], 2)}
+        self.bus.publicar(f"arn/s{n}/pred3h", crear(self.maqueta.tag(n, "PRED3H"), round(tray[17], 3), cal.OK, k,
+                                                     valido=valido, trayectoria=[round(x, 2) for x in tray[:18]],
+                                                     previsiones=previsiones), retener=True)
 
 
 class ServicioDiagnostico:
@@ -201,5 +203,5 @@ class ServicioDecision:
             d.motivo += f" [estimación fuera de validez: {est[3]}]"
         self.minutos_hoy[n] += d.minutos
         self.decisiones.append(d)
-        self.bus.publicar(f"arn/s{n}/cmd", crear(self.maqueta.tag(n, "CMD"), d.minutos, cal.OK, k, motivo=d.motivo),
-                          retener=False)
+        self.bus.publicar(f"arn/s{n}/cmd", crear(self.maqueta.tag(n, "CMD"), d.minutos, cal.OK, k, motivo=d.motivo,
+                                                  humedad_estimada=round(est[0], 2)), retener=False)

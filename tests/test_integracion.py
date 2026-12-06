@@ -148,6 +148,29 @@ class TestSistema(unittest.TestCase):
             for campo in ("en_banda_pct", "en_banda_real_pct", "minutos_gemelo", "minutos_real", "litros_gemelo", "litros_real"):
                 self.assertIn(campo, resumen[n])
 
+    def test_req10_el_servicio_publica_la_prevision_a_1_3_y_6_horas(self):
+        s = crear_sistema(RAIZ, [4, 5], INICIO)
+        ejecutar_hasta(s, INICIO + timedelta(hours=8))
+        for sector in (4, 5):
+            mensajes_pred = mensajes_de(s, "pred3h", sector)
+            self.assertTrue(mensajes_pred)
+            for p in mensajes_pred:
+                prev = p["previsiones"]
+                self.assertEqual(set(prev), {"1h", "3h", "6h"})
+                self.assertAlmostEqual(prev["3h"], p["v"], delta=0.01)
+                self.assertEqual(prev["1h"], p["trayectoria"][5])
+                self.assertTrue(all(0 <= x <= 100 for x in prev.values()))
+
+    def test_req22_la_orden_guardada_en_el_historico_lleva_la_humedad_estimada(self):
+        s = crear_sistema(RAIZ, [4], INICIO, ruta_historico=":memory:")
+        ejecutar_hasta(s, INICIO + timedelta(hours=16))
+        ordenes = s.historico.consultar("ARN.S4.CMD")
+        self.assertGreaterEqual(len(ordenes), 4)
+        estimaciones = {p["k"]: p["v"] for p in mensajes_de(s, "est")}
+        for o in ordenes:
+            self.assertIn("motivo", o)
+            self.assertAlmostEqual(o["humedad_estimada"], estimaciones[o["k"]], delta=0.01)
+
 
 if __name__ == "__main__":
     unittest.main()
