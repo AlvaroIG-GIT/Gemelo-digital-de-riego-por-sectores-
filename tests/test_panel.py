@@ -1,6 +1,7 @@
 import http.client
 import json
 import threading
+import time
 import unittest
 import urllib.error
 import urllib.request
@@ -78,6 +79,26 @@ class TestPanel(unittest.TestCase):
             self.assertIn(campo, c)
         self.assertEqual(c["horas"], 12.0)
         self.assertTrue(0 <= c["banda_gemelo"] <= 100 and 0 <= c["banda_real"] <= 100)
+
+    def test_req16_la_estimacion_se_sirve_por_api_en_menos_de_2_segundos(self):
+        for horas in (1, 3, 6):
+            inicio = time.perf_counter()
+            codigo, cuerpo = self.get(f"/api/estimacion?sector=4&horas={horas}")
+            self.assertLess(time.perf_counter() - inicio, 2.0)
+            datos = json.loads(cuerpo)
+            self.assertEqual(codigo, 200)
+            for campo in ("sector", "horas", "humedad_prevista", "humedad_actual", "valida", "k", "tag", "supuesto"):
+                self.assertIn(campo, datos)
+            self.assertEqual(datos["horas"], horas)
+        s4 = self.estado()["sectores"][0]
+        self.assertAlmostEqual(json.loads(self.get("/api/estimacion?sector=4&horas=3")[1])["humedad_prevista"],
+                               s4["pred3h"]["v"], delta=0.01)
+
+    def test_req16_la_api_rechaza_horizontes_y_sectores_que_no_existen(self):
+        for ruta in ("/api/estimacion?sector=4&horas=2", "/api/estimacion?sector=99&horas=3"):
+            with self.assertRaises(urllib.error.HTTPError) as e:
+                self.get(ruta)
+            self.assertEqual(e.exception.code, 400)
 
     def test_la_maqueta_se_sirve_al_panel(self):
         self.assertEqual(json.loads(self.get("/api/maqueta")[1])["raiz"]["id"], "ARN")

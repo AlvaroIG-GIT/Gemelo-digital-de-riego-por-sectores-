@@ -199,6 +199,20 @@ class Panel:
                     "con_decision_3h": round(predecir(est[0], con, list(rad), list(lluvia), p)[-1], 1),
                     "aviso": "Escenario sobre el modelo: no se ejecuta ninguna orden. La radiación sustituye a la temperatura."}
 
+    def estimacion(self, sector: int, horas: int) -> dict:
+        """REQ-16: estimacion del modelo a +1, +3 o +6 h, sin riego adicional."""
+        with self.lock:
+            msg = self.s.bus.ultimo(f"arn/s{sector}/pred3h")
+            est = self.s.bus.ultimo(f"arn/s{sector}/est")
+            if msg is None or est is None:
+                raise ValueError("Todavia no hay estimacion para ese sector")
+            previsiones = msg.get("previsiones", {})
+            if f"{horas}h" not in previsiones:
+                raise ValueError("horas debe ser 1, 3 o 6")
+            return {"sector": sector, "horas": horas, "humedad_prevista": previsiones[f"{horas}h"],
+                    "humedad_actual": est["v"], "valida": est.get("valido", True), "motivo": est.get("motivo", ""),
+                    "k": msg["k"], "tag": msg["tag"], "supuesto": "sin riego adicional"}
+
     def serie(self, sector: int, horas: float) -> dict:
         hist = self.s.historico
         if hist is None:
@@ -239,6 +253,8 @@ def crear_servidor(panel: Panel, host: str = "127.0.0.1", puerto: int = 8080) ->
                     self.wfile.write(cuerpo)
                 elif url.path == "/api/estado":
                     self._json(panel.estado())
+                elif url.path == "/api/estimacion":
+                    self._json(panel.estimacion(int(q.get("sector", 4)), int(q.get("horas", 3))))
                 elif url.path == "/api/maqueta":
                     self._json(panel.s.maqueta.datos)
                 elif url.path == "/api/serie":
