@@ -65,15 +65,24 @@ svg .campo.estimado{stroke-dasharray:6 4}
 <div id="aviso" hidden></div>
 <main>
   <section>
-    <div class="card"><h2>Sistema de riego en vivo</h2>
-      <p class="sub" style="margin:0 0 6px">Cada parcela se colorea con la humedad (la estimada por el gemelo si la sonda no responde). El agua corre cuando la válvula está abierta. Pulsa una sonda o una válvula para ver sus tags.</p>
-      <svg id="esquema" viewBox="0 0 760 310" role="img" aria-label="Esquema del sistema de riego: depósito, tubería, válvulas, parcelas con sonda, pasarela y gemelo digital"></svg></div>
-    <div class="card"><h2>El gemelo frente al riego de siempre</h2>
+    <div class="card"><h2>El gemelo frente al riego de siempre (agua y tiempo en rango)</h2>
       <table id="comparativa"></table>
-      <p class="sub" id="notaComp" style="margin:8px 0 0">Misma planta simulada y mismo clima, con dos formas de regar: la del gemelo y el riego real reconstruido del dataset. Es una estimación en simulación: el riego real está reconstruido a partir de señales de válvula y los litros se calculan con el caudal nominal, no con un caudalímetro.</p></div>
+      <p class="sub" id="notaComp" style="margin:8px 0 0">Misma planta simulada y mismo clima, con dos formas de regar: la del gemelo y el riego real reconstruido del dataset. Es una estimación en simulación: los litros usan el caudal nominal y en tramos con riego real casi nulo o nulo (finales de julio, agosto o S1) la planta se seca y la media puede engañar; conviene comparar sobre junio y principios de julio.</p></div>
+    <div class="card"><h2>Sistema de riego en vivo</h2>
+      <p class="sub" style="margin:0 0 6px">Cada parcela se colorea con la humedad (la estimada por el gemelo si la sonda no responde). El agua y la válvula permanecen visibles 3,5 s tras cerrarse. Pulsa una sonda o una válvula para ver sus tags.</p>
+      <svg id="esquema" viewBox="0 0 760 310" role="img" aria-label="Esquema del sistema de riego: depósito, tubería, válvulas, parcelas con sonda, pasarela y gemelo digital"></svg></div>
     <div id="sectores"></div>
   </section>
   <aside>
+    <div class="card"><h2>Guion de la demostración</h2>
+      <div class="fila" style="margin-top:0">
+        <button id="gNormal">Funcionamiento normal</button>
+        <button id="gCalor">Ola de calor</button>
+        <button id="gSonda">Sonda atascada</button>
+        <button id="gCorte" class="peligro">Corte de enlace a ×1440</button>
+        <button id="gReset">Restablecer todo</button>
+      </div>
+      <p id="gEstado" class="sub" style="margin:8px 0 0">Secuencia guiada sobre el sistema en vivo.</p></div>
     <div class="card"><h2>Alertas</h2><ul id="alertas"><li class="sub">Sin alertas</li></ul></div>
     <div class="card"><h2>Decisiones de riego</h2><ul id="decisiones"><li class="sub">Aún no hay decisiones</li></ul>
       <div class="fila"><label for="limite">Máximo diario por sector (min)</label><input id="limite" type="number" min="0" step="10" style="width:80px"><button id="bLimite">Aplicar</button></div></div>
@@ -90,9 +99,9 @@ svg .campo.estimado{stroke-dasharray:6 4}
 <script>
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
-const MAX = 300, PROY = 18;
+const MAX = 300, PROY = 18, PERSISTENCIA_MS = 3500;
 let estado = null, maqueta = null, seleccion = 'ARN-S4-PRB', esquemaListo = false;
-const hist = {};
+const hist = {}, timersCierre = {}, persistenciaActiva = {};
 const claseCalidad = {ok: 'ok', saturado: 'aviso', sin_dato: 'gris', sospechoso: 'mal', invalido: 'mal'};
 const textoCalidad = {ok: 'correcta', saturado: 'saturada', sin_dato: 'sin dato', sospechoso: 'sospechosa', invalido: 'inválida'};
 const usable = q => ['ok', 'saturado'].includes(q);
@@ -115,6 +124,20 @@ function svgEl(tag, atributos, texto) {
   return e;
 }
 function color(nombre) { return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim(); }
+
+function aplicarEstadoVisualFlujo(n, abiertaAhora) {
+  if (abiertaAhora) {
+    if (timersCierre[n]) { clearTimeout(timersCierre[n]); delete timersCierre[n]; }
+    persistenciaActiva[n] = true;
+  } else if (persistenciaActiva[n] && !timersCierre[n]) {
+    timersCierre[n] = setTimeout(() => {
+      delete timersCierre[n];
+      persistenciaActiva[n] = false;
+      actualizarEsquema();
+    }, PERSISTENCIA_MS);
+  }
+  return abiertaAhora || Boolean(persistenciaActiva[n]);
+}
 
 /* ---------- esquema del sistema ---------- */
 function crearEsquema(sectores) {
@@ -165,7 +188,7 @@ function colorHumedad(v) {
 }
 
 function actualizarEsquema() {
-  if (!esquemaListo) return;
+  if (!esquemaListo || !estado) return;
   let alguna = false;
   estado.sectores.forEach(s => {
     const n = s.numero, sm = s.sm, ok = sm && sm.v !== null && usable(sm.q);
@@ -180,7 +203,7 @@ function actualizarEsquema() {
       $('etq' + n).textContent = ok ? 'medida de la sonda' : 'estimada por el gemelo (sonda ' + (textoCalidad[sm ? sm.q : 'sin_dato'] || 'sin dato') + ')';
     }
     campo.classList.toggle('estimado', !ok);
-    const abierta = s.valvula !== null && s.valvula !== undefined && s.valvula > 0;
+    const abierta = aplicarEstadoVisualFlujo(n, s.valvula !== null && s.valvula !== undefined && s.valvula > 0);
     alguna = alguna || abierta;
     $('ramal' + n).classList.toggle('fluye', abierta);
     $('vcirc' + n).classList.toggle('abierta', abierta);
@@ -215,6 +238,7 @@ function crearTarjeta(s) {
   c.innerHTML = '<div class="fila" style="margin:0"><h2 style="margin:0"></h2><span class="sub"></span><span class="chip" data-r="sonda"></span><span class="chip" data-r="diag"></span></div>' +
     '<div class="cifras"><div><span>Sonda</span><strong data-r="sm">–</strong></div><div><span>Estimación del gemelo</span><strong data-r="est">–</strong></div>' +
     '<div><span>Previsión a 3 h (sin riego)</span><strong data-r="pred">–</strong></div><div><span>Válvula</span><strong data-r="vlv">–</strong></div></div>' +
+    '<p class="sub" data-r="ultimaOrden" style="margin:4px 0 6px">Última orden: –</p>' +
     '<canvas></canvas><div class="leyenda sub"><span style="color:var(--azul)">━ sonda</span><span style="color:var(--ambar)">━ con el riego de siempre (simulado)</span><span style="color:var(--verde)">┅ previsión del gemelo a 3 h</span><span style="color:var(--azul)">▮ riego del gemelo</span></div>' +
     '<div class="fila"><button data-r="atascar">Atascar la sonda (demo)</button><button data-r="anular">Anular la última orden</button><span class="sub" data-r="hoy"></span></div>';
   c.querySelector('h2').textContent = s.nombre;
@@ -238,6 +262,10 @@ function actualizarTarjeta(s) {
   const d = dia ? dia.v : 0;
   r('diag').className = 'chip ' + (d === 1 ? 'mal' : d === 2 ? 'gris' : 'ok');
   r('diag').textContent = d === 1 ? 'diagnóstico: sospechosa' : d === 2 ? 'diagnóstico: sin dato' : 'diagnóstico: correcta';
+  const ult = (estado.decisiones || []).find(x => x.sector === s.numero);
+  r('ultimaOrden').textContent = ult
+    ? 'Última orden: ' + ult.minutos + ' min (' + hora(ult.k) + ')' + (ult.anulada ? ' · anulada' : '') + ' — ' + ult.motivo
+    : 'Última orden: aún no hay decisiones para este sector';
   r('atascar').textContent = s.atascada ? 'Liberar la sonda' : 'Atascar la sonda (demo)';
   r('hoy').textContent = 'riego ordenado hoy: ' + s.minutos_hoy + ' min' + (est && est.valido === false ? ' · estimación fuera de validez' : '');
   dibujar(s);
@@ -273,7 +301,7 @@ function dibujar(s) {
     g.stroke(); g.setLineDash([]);
   };
   linea('sombra', '--ambar', false, 1.6); linea('sm', '--azul', false, 1.6);
-  if (s.trayectoria && h.length) {                      // lo que el gemelo espera para las próximas 3 h si no se riega
+  if (s.trayectoria && h.length) {
     g.beginPath(); g.strokeStyle = color('--verde'); g.lineWidth = 2; g.setLineDash([4, 3]);
     const ultimo = h[h.length - 1], i0 = MAX - 1;
     if (ultimo.est !== null && ultimo.est !== undefined) g.moveTo(X(i0), Y(ultimo.est));
@@ -349,6 +377,60 @@ async function prerrellenar() {
     } catch (e) { /* sin histórico: la gráfica se llena en directo */ }
   }
 }
+
+function sectorGuion() {
+  const sel = Number($('escSector').value);
+  return sel || (estado && estado.sectores[0] && estado.sectores[0].numero) || 4;
+}
+
+$('gNormal').onclick = async () => {
+  try {
+    for (const s of (estado ? estado.sectores : [])) await llamar('/api/control', {accion: 'liberar', sector: s.numero});
+    await llamar('/api/control', {accion: 'restaurar_enlace'});
+    await llamar('/api/control', {accion: 'velocidad', valor: 600});
+    await llamar('/api/control', {accion: 'reanudar'});
+    $('gEstado').textContent = 'Funcionamiento normal: enlace activo, sondas libres, ×600 y en marcha.';
+  } catch (e) { aviso(e.message); }
+};
+
+$('gCalor').onclick = async () => {
+  const n = sectorGuion();
+  $('escSector').value = String(n);
+  $('escRad').value = '2.0';
+  $('escLluvia').value = '0';
+  try {
+    const r = await llamar('/api/escenario', {sector: n, factor_rad: 2.0, factor_lluvia: 0.0});
+    $('escRes').textContent = 'Humedad actual ' + r.humedad_actual + '. Sin regar, a 3 h: ' + r.sin_riego_3h + '. El gemelo ordenaría ' + r.minutos + ' min (' + r.motivo + '), y a 3 h quedaría en ' + r.con_decision_3h + '. ' + r.aviso;
+    $('gEstado').textContent = 'Ola de calor simulada en S' + n + ' (radiación ×2,0, lluvia ×0): ' + r.minutos + ' min ordenados en escenario.';
+  } catch (e) { $('escRes').textContent = e.message; }
+};
+
+$('gSonda').onclick = async () => {
+  const n = sectorGuion();
+  try {
+    await llamar('/api/control', {accion: 'atascar', sector: n});
+    $('gEstado').textContent = 'Sonda de S' + n + ' atascada: observa el diagnóstico tras 2 h de lectura congelada.';
+  } catch (e) { aviso(e.message); }
+};
+
+$('gCorte').onclick = async () => {
+  try {
+    await llamar('/api/control', {accion: 'cortar_enlace'});
+    await llamar('/api/control', {accion: 'velocidad', valor: 1440});
+    $('gEstado').textContent = 'Enlace cortado a ×1440: sondas pasan a sin_dato y el gemelo sigue estimando y decidiendo.';
+  } catch (e) { aviso(e.message); }
+};
+
+$('gReset').onclick = async () => {
+  try {
+    for (const s of (estado ? estado.sectores : [])) await llamar('/api/control', {accion: 'liberar', sector: s.numero});
+    await llamar('/api/control', {accion: 'restaurar_enlace'});
+    await llamar('/api/control', {accion: 'limite', minutos: ''});
+    await llamar('/api/control', {accion: 'velocidad', valor: 600});
+    await llamar('/api/control', {accion: 'reanudar'});
+    $('gEstado').textContent = 'Todo restablecido: sondas libres, enlace activo, sin límite diario y velocidad ×600.';
+  } catch (e) { aviso(e.message); }
+};
 
 $('bPausa').onclick = () => control(estado && estado.pausado ? 'reanudar' : 'pausar');
 $('velocidad').onchange = e => control('velocidad', {valor: Number(e.target.value)});
