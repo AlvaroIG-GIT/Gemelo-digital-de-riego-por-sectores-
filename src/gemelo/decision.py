@@ -1,8 +1,4 @@
-"""Decisión de riego (REQ-17, 18, 19, 20 y 22).
-
-A las 06:00, 09:00, 12:00 y 15:00 se elige el mínimo de minutos (0 a 60) que deja la humedad prevista
-a 3 h por encima del límite inferior de la banda más 2 puntos. Nunca se riega fuera de 06:00-18:00.
-"""
+"""Decisión de riego (REQ-17, 18, 19, 20 y 22)."""
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime
@@ -11,14 +7,13 @@ from .modelo import Parametros, paso
 
 HORAS_DECISION = (6, 9, 12, 15)
 VENTANA = (6, 18)
-PASOS_HORIZONTE = 18        # 3 h de pasos de 10 min
-MAX_PASOS_ORDEN = 6         # 60 min como máximo por orden
+PASOS_HORIZONTE = 18
+MAX_PASOS_ORDEN = 6
 MARGEN = 2.0
 
 
 @dataclass(frozen=True)
 class Prevision:
-    """Entradas previstas para los próximos pasos de 10 min (al menos 18)."""
     rad: tuple
     lluvia: tuple
 
@@ -45,7 +40,6 @@ def _humedad_a_3h(th: float, pasos_abiertos: int, prev: Prevision, p: Parametros
 
 def decidir(sector: Sector, humedad_estimada: float, prev: Prevision, p: Parametros, ahora: datetime,
             minutos_hoy: int = 0, limite_diario: int | None = None) -> Decision:
-    """`ahora` es la hora local de la explotación."""
     if len(prev.rad) < PASOS_HORIZONTE or len(prev.lluvia) < PASOS_HORIZONTE:
         raise ValueError("La previsión debe cubrir al menos 3 h (18 pasos de 10 min)")
     if not (VENTANA[0] <= ahora.hour < VENTANA[1]):
