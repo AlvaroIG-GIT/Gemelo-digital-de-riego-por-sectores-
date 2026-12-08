@@ -1,9 +1,4 @@
-"""Diagnóstico de la sonda (REQ-23). Códigos del tag ARN.Sx.DIA: 0 correcta, 1 sospechosa, 2 sin dato.
-
-Una sonda es sospechosa si su lectura difiere de la estimación del modelo más de 6 puntos durante
-30 min, o permanece constante 2 h o más. Una lectura saturada (100) puede ser constante de forma
-legítima, así que no cuenta para la regla de lectura constante.
-"""
+"""Diagnóstico de la sonda (REQ-23). Códigos del tag ARN.Sx.DIA: 0 correcta, 1 sospechosa, 2 sin dato."""
 from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
@@ -31,13 +26,11 @@ class DiagnosticoSonda:
         if lectura is None or not es_utilizable(calidad):
             return EstadoSonda(SIN_DATO, "sin lectura utilizable")
 
-        # Desviación respecto al modelo
         if abs(lectura - estimacion) > self.desviacion:
             self._desv_desde = self._desv_desde or k
         else:
             self._desv_desde = None
 
-        # Lectura constante
         if self._ultimo is not None and abs(lectura - self._ultimo) < 1e-9 and calidad != SATURADO:
             self._const_desde = self._const_desde or self._ultima_k
         else:
