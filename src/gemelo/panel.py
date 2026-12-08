@@ -34,17 +34,16 @@ class Panel:
         self.lock = threading.RLock()
         self.cond = threading.Condition()
         self.version = 0
-        self.velocidad = velocidad            # factor frente al tiempo real: x600 = 1 paso de 10 min por segundo
+        self.velocidad = velocidad
         self.pausado = pausado
         self.alertas = collections.deque(maxlen=60)
         self._parar = threading.Event()
-        self._real = {n: collections.deque(maxlen=600) for n in sistema.simulador.sectores}   # (k, humedad real)
+        self._real = {n: collections.deque(maxlen=600) for n in sistema.simulador.sectores}
         self._dia_previo: dict = {}
         sistema.bus.suscribir("arn/+/dia", self._alerta_dia, recibir_retenidos=False)
         sistema.bus.suscribir("arn/sys/link", self._alerta_enlace, recibir_retenidos=False)
         self._enlace_previo = 1
 
-    # --- alertas -------------------------------------------------------------------
     def _alerta(self, k: str, nivel: str, texto: str) -> None:
         self.alertas.appendleft({"k": k, "nivel": nivel, "texto": texto})
 
@@ -52,7 +51,7 @@ class Panel:
         n = p["tag"].split(".")[1][1:]
         previo, self._dia_previo[n] = self._dia_previo.get(n, 0), p["v"]
         if p["v"] == 0 and previo == 0:
-            return                                          # funcionamiento normal: no es una alerta
+            return
         etiqueta = {0: ("info", "sonda correcta de nuevo"), 1: ("alta", "sonda SOSPECHOSA"), 2: ("media", "sin dato de la sonda")}
         nivel, texto = etiqueta[p["v"]]
         motivo = f": {p['motivo']}" if p.get("motivo") else ""
@@ -65,7 +64,6 @@ class Panel:
                          "Enlace con el activo caído: el gemelo sigue decidiendo con el modelo" if p["v"] == 0
                          else "Enlace con el activo restablecido")
 
-    # --- simulación en segundo plano ----------------------------------------------
     def _avanzar(self) -> None:
         sim = self.s.simulador
         sim.avanzar()
@@ -104,7 +102,6 @@ class Panel:
             self._notificar()
             time.sleep(max(0.0, 600.0 / self.velocidad - (time.time() - inicio)))
 
-    # --- estado ------------------------------------------------------------------
     def estado(self) -> dict:
         with self.lock:
             sim, bus, maq = self.s.simulador, self.s.bus, self.s.maqueta
@@ -114,6 +111,7 @@ class Panel:
                 sec = maq.sector(n)
                 sectores.append({
                     "numero": n, "id": sec.id, "nombre": sec.nombre, "rol": sec.rol, "banda": list(sec.banda),
+                    "rango_validado": list(self.s.modelo.configs[n].rango_validado),
                     "sm": ret.get(f"arn/s{n}/sm"), "est": ret.get(f"arn/s{n}/est"), "pred3h": ret.get(f"arn/s{n}/pred3h"),
                     "valvula": (ret.get(f"arn/s{n}/vlv") or {}).get("v"), "dia": ret.get(f"arn/s{n}/dia"),
                     "trayectoria": (ret.get(f"arn/s{n}/pred3h") or {}).get("trayectoria"),
@@ -126,13 +124,16 @@ class Panel:
             return {
                 "k": iso(sim.k), "modo": sim.modo, "pausado": self.pausado, "velocidad": self.velocidad,
                 "enlace": (ret.get("arn/sys/link") or {}).get("v", 1), "sectores": sectores, "tags": tags,
-                "decisiones": [{"k": iso(d.k), "sector": d.sector, "minutos": d.minutos, "motivo": d.motivo,
-                                "anulada": d.anulada} for d in reversed(self.s.decision.decisiones[-20:])],
+                "decisiones": [
+                    {"k": iso(d.k), "sector": d.sector, "minutos": d.minutos, "motivo": d.motivo,
+                     "anulada": d.anulada}
+                    for d in reversed(self.s.decision.decisiones)
+                    if d.minutos > 0 or d.anulada
+                ][:20],
                 "alertas": list(self.alertas)[:25], "limite_diario": self.s.decision.limite_diario,
                 "ordenes_perdidas": len(sim.ordenes_perdidas)}
 
     def _comparativa(self, n: int):
-        """Gemelo frente al riego de siempre, sobre la misma planta simulada y el mismo clima (estimación)."""
         sim = self.s.simulador
         st = sim.stats[n]
         if sim.modo != "lazo_cerrado" or st["pasos"] == 0:
@@ -147,7 +148,6 @@ class Panel:
                 "litros_gemelo": round(litros_gemelo), "litros_real": round(litros_real),
                 "ahorro_pct": round(100 * (1 - litros_gemelo / litros_real), 1) if litros_real > 0 else None}
 
-    # --- acciones ----------------------------------------------------------------
     def control(self, accion: str, datos: dict) -> dict:
         with self.lock:
             sim = self.s.simulador
@@ -162,9 +162,14 @@ class Panel:
             elif accion == "restaurar_enlace":
                 sim.restaurar_enlace()
             elif accion == "atascar":
-                sim.atascar_sonda(int(datos["sector"]))
+                n = int(datos["sector"])
+                sim.atascar_sonda(n)
+                self._alerta(iso(sim.k), "media",
+                             f"Sector {n}: sonda congelada manualmente (se marcará sospechosa tras 2 h simuladas)")
             elif accion == "liberar":
-                sim.liberar_sonda(int(datos["sector"]))
+                n = int(datos["sector"])
+                sim.liberar_sonda(n)
+                self._alerta(iso(sim.k), "info", f"Sector {n}: sonda liberada manualmente")
             elif accion == "anular":
                 n = int(datos["sector"])
                 self.s.bus.publicar(f"arn/s{n}/anular", {"k": iso(sim.k)})
@@ -177,7 +182,6 @@ class Panel:
         return {"ok": True}
 
     def escenario(self, sector: int, factor_rad: float, factor_lluvia: float) -> dict:
-        """REQ-27: qué decidiría el gemelo con otra previsión, sin ejecutarlo."""
         with self.lock:
             d = self.s.decision
             est, sec = d.est.get(sector), self.s.maqueta.sector(sector)
@@ -189,7 +193,7 @@ class Panel:
             p = d.configs[sector].parametros
             rad = tuple(r * factor_rad for r in rad)
             lluvia = tuple(x * factor_lluvia for x in lluvia)
-            ventana = k.replace(hour=9, minute=0)           # se evalúa como si fuera hora de riego
+            ventana = k.replace(hour=9, minute=0)
             decision = dec.decidir(sec, est[0], dec.Prevision(rad, lluvia), p, ventana)
             n = [0.0] * dec.PASOS_HORIZONTE
             con = [1.0 if j < decision.minutos // 10 else 0.0 for j in range(dec.PASOS_HORIZONTE)]
@@ -200,7 +204,6 @@ class Panel:
                     "aviso": "Escenario sobre el modelo: no se ejecuta ninguna orden. La radiación sustituye a la temperatura."}
 
     def estimacion(self, sector: int, horas: int) -> dict:
-        """REQ-16: estimación del modelo a +1, +3 o +6 h, sin riego adicional."""
         with self.lock:
             msg = self.s.bus.ultimo(f"arn/s{sector}/pred3h")
             est = self.s.bus.ultimo(f"arn/s{sector}/est")
@@ -303,7 +306,7 @@ def crear_servidor(panel: Panel, host: str = "127.0.0.1", puerto: int = 8080) ->
                         visto = panel.version
                     self.wfile.write(b"data: " + json.dumps(panel.estado(), ensure_ascii=False).encode("utf-8") + b"\n\n")
                     self.wfile.flush()
-                    time.sleep(0.12)                      # como mucho ~8 actualizaciones por segundo
+                    time.sleep(0.12)
             except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
                 pass
 
@@ -335,7 +338,7 @@ def main(argv=None) -> None:
     ruta = Path(a.historico)
     ruta.parent.mkdir(parents=True, exist_ok=True)
     if ruta.exists() and not a.conservar_historico:
-        ruta.unlink()                                   # sin --conservar-historico, cada arranque empieza un histórico nuevo
+        ruta.unlink()
         for sufijo in ("-wal", "-shm"):
             Path(str(ruta) + sufijo).unlink(missing_ok=True)
     sistema = crear_sistema(RAIZ, a.sectores, datetime.fromisoformat(a.inicio), a.modo, ruta_historico=ruta)
@@ -348,7 +351,7 @@ def main(argv=None) -> None:
     if not a.sin_navegador:
         webbrowser.open(url)
 
-    def parar(*_):                                      # docker stop envía SIGTERM: se cierra guardando el histórico
+    def parar(*_):
         raise KeyboardInterrupt
     signal.signal(signal.SIGTERM, parar)
     try:
