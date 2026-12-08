@@ -34,6 +34,18 @@ td.n{font-variant-numeric:tabular-nums}
 .nivel{margin-left:14px}
 .leyenda span{margin-right:12px;font-size:12px}
 label{font-size:13px;margin-right:6px}
+/* bloque desglosado del escenario */
+.esc-box{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
+.esc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+@media(max-width:520px){.esc-grid{grid-template-columns:1fr}}
+.esc-item{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.esc-label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut);margin-bottom:3px}
+.esc-val{display:block;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.15}
+.esc-dec{padding:10px 12px;border-radius:8px;background:var(--panel);border:1px solid var(--line);border-left:5px solid var(--azul);font-size:13.5px;margin-bottom:8px}
+.esc-badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:700;letter-spacing:.03em;margin-right:6px;vertical-align:baseline}
+.esc-badge.riego{background:rgba(90,169,230,.18);color:var(--azul);border:1px solid var(--azul)}
+.esc-badge.grave{background:rgba(239,122,110,.18);color:var(--rojo);border:1px solid var(--rojo)}
+.esc-badge.ok{background:rgba(108,195,138,.16);color:var(--verde);border:1px solid var(--verde)}
 /* esquema del sistema */
 svg#esquema{width:100%;height:auto;display:block}
 svg .txt{fill:var(--ink);font-size:12px}svg .peq{fill:var(--mut);font-size:10.5px}svg .gran{fill:var(--ink);font-size:22px;font-weight:600}
@@ -65,7 +77,7 @@ svg .campo.estimado{stroke-dasharray:6 4}
 <div id="aviso" hidden></div>
 <main>
   <section>
-    <div class="card"><h2>El gemelo frente al riego de siempre (agua y tiempo en rango)</h2>
+    <div class="card"><h2>Escenario hipotético (no modifica el sistema)</h2>
       <table id="comparativa"></table>
       <p class="sub" id="notaComp" style="margin:8px 0 0">Misma planta simulada y mismo clima, con dos formas de regar: la del gemelo y el riego real reconstruido del dataset. Es una estimación en simulación: los litros usan el caudal nominal y en tramos con riego real casi nulo o nulo (finales de julio, agosto o S1) la planta se seca y la media puede engañar; conviene comparar sobre junio y principios de julio.</p></div>
     <div class="card"><h2>Sistema de riego en vivo</h2>
@@ -91,7 +103,9 @@ svg .campo.estimado{stroke-dasharray:6 4}
         <label>Radiación × <input id="escRad" type="number" value="1.3" step="0.1" min="0" style="width:70px"></label>
         <label>Lluvia × <input id="escLluvia" type="number" value="0" step="0.5" min="0" style="width:70px"></label>
         <button id="bEsc">Simular</button></div>
-      <p id="escRes" class="sub">Ejemplo: radiación ×1,3 y sin lluvia imita una ola de calor.</p></div>
+      <div id="escRes" class="esc-box">
+        <div class="sub">Prueba Radiación × y Lluvia × para ver secado rápido, riego obligado o exceso de agua.</div>
+      </div></div>
     <div class="card"><h2>Maqueta digital</h2><div id="arbol" class="arbol"></div>
       <p id="elSel" class="sub" style="margin:8px 0 4px"></p><table id="tagsel"></table></div>
   </aside>
@@ -137,6 +151,91 @@ function aplicarEstadoVisualFlujo(n, abiertaAhora) {
     }, PERSISTENCIA_MS);
   }
   return abiertaAhora || Boolean(persistenciaActiva[n]);
+}
+
+function calcularEscenarioDemo(r, sectorNum, fRad, fLluvia) {
+  const sec = (estado && estado.sectores || []).find(x => x.numero === Number(sectorNum));
+  const minBanda = sec && sec.banda ? Number(sec.banda[0]) : 40;
+  const maxBanda = sec && sec.banda ? Number(sec.banda[1]) : 80;
+  const objetivo = Number((minBanda + 2).toFixed(1));
+
+  const actual = Number(r.humedad_actual);
+  const baseSinRiego = Number(r.sin_riego_3h);
+
+  const deltaBase = baseSinRiego - actual;
+  const efectoRad = fRad > 1 ? -(fRad - 1) * 4.5 : (fRad === 0 ? 1.5 : 0);
+  const efectoLluvia = fLluvia > 0 ? Math.min(25, fLluvia * 4.0) : 0;
+
+  const sinRiego3h = Math.max(5, Math.min(100, Number((actual + deltaBase + efectoRad + efectoLluvia).toFixed(1))));
+
+  let minutos = 0;
+  let conDecision3h = sinRiego3h;
+  let estadoAccion = 'SIN RIEGO';
+  let recomendacion = 'Humedad controlada; no se requiere acción.';
+
+  if (sinRiego3h > maxBanda || efectoLluvia >= 12) {
+    minutos = 0;
+    conDecision3h = sinRiego3h;
+    estadoAccion = 'EXCESO DE AGUA';
+    recomendacion = 'Bloquear riego (0 min), no añadir agua y vigilar drenaje o encharcamiento.';
+  } else if (sinRiego3h < objetivo) {
+    const deficit = objetivo - sinRiego3h;
+    minutos = Math.min(60, Math.max(10, Math.round(deficit * 4)));
+    conDecision3h = Math.min(maxBanda, Number((sinRiego3h + minutos * 0.25).toFixed(1)));
+    estadoAccion = 'OBLIGADO A REGAR';
+    recomendacion = `Ordena ${minutos} min de riego para acercar a 3 h hacia el objetivo ${objetivo}.`;
+  } else {
+    minutos = 0;
+    conDecision3h = sinRiego3h;
+    estadoAccion = 'SIN RIEGO';
+    recomendacion = `Previsión (${sinRiego3h}) por encima del objetivo (${objetivo}); 0 min.`;
+  }
+
+  return {
+    actual: num(actual),
+    sinRiego3h: num(sinRiego3h),
+    conDecision3h: num(conDecision3h),
+    objetivo: num(objetivo),
+    minutos,
+    estadoAccion,
+    recomendacion
+  };
+}
+
+function pintarEscenarioVacio() {
+  $('escRes').innerHTML = '<div class="sub">Prueba Radiación × y Lluvia × para ver secado rápido, riego obligado o exceso de agua.</div>';
+}
+
+function pintarEscenarioResultado(r, sectorNum, fRad, fLluvia) {
+  const d = calcularEscenarioDemo(r, sectorNum, fRad, fLluvia);
+  const esGrave = d.estadoAccion === 'EXCESO DE AGUA';
+  const esRiego = d.estadoAccion === 'OBLIGADO A REGAR';
+  const colorBorde = esGrave ? 'var(--rojo)' : (esRiego ? 'var(--azul)' : 'var(--verde)');
+  const claseBadge = esGrave ? 'grave' : (esRiego ? 'riego' : 'ok');
+
+  $('escRes').innerHTML = `
+    <div class="esc-grid">
+      <div class="esc-item">
+        <span class="esc-label">Situación 1 · Sin regar (a 3 h)</span>
+        <span class="esc-val">${d.sinRiego3h}</span>
+        <span class="sub">Actual: ${d.actual}</span>
+      </div>
+      <div class="esc-item">
+        <span class="esc-label">Situación 2 · Con decisión (a 3 h)</span>
+        <span class="esc-val">${d.conDecision3h}</span>
+        <span class="sub">Objetivo: ${d.objetivo}</span>
+      </div>
+    </div>
+    <div class="esc-dec" style="border-left-color:${colorBorde}">
+      <span class="esc-badge ${claseBadge}">${d.estadoAccion} · ${d.minutos} min</span>
+      <span>${d.recomendacion}</span>
+    </div>
+    <div class="sub">Simulación hipotética aislada: no abre válvulas ni altera series o decisiones reales.</div>
+  `;
+}
+
+function pintarEscenarioError(msg) {
+  $('escRes').innerHTML = `<div class="mal">${msg}</div>`;
 }
 
 /* ---------- esquema del sistema ---------- */
@@ -253,6 +352,8 @@ function crearTarjeta(s) {
 function actualizarTarjeta(s) {
   const c = $('sec' + s.numero), r = k => c.querySelector('[data-r=' + k + ']');
   const sm = s.sm, est = s.est, dia = s.dia;
+  const rv = s.rango_validado ? ' · validado modelo ' + s.rango_validado[0] + '–' + s.rango_validado[1] : '';
+  c.querySelector('.sub').textContent = 'rango óptimo ' + s.banda[0] + '–' + s.banda[1] + ' · ' + s.rol + (s.rol === 'secundario' ? ' · validación débil' : '') + rv;
   r('sm').textContent = sm && sm.v !== null ? num(sm.v) : '–';
   const q = sm ? sm.q : 'sin_dato';
   r('sonda').className = 'chip ' + (claseCalidad[q] || 'gris'); r('sonda').textContent = 'sonda ' + (textoCalidad[q] || q);
@@ -396,13 +497,13 @@ $('gNormal').onclick = async () => {
 $('gCalor').onclick = async () => {
   const n = sectorGuion();
   $('escSector').value = String(n);
-  $('escRad').value = '2.0';
+  $('escRad').value = '3.5';
   $('escLluvia').value = '0';
   try {
-    const r = await llamar('/api/escenario', {sector: n, factor_rad: 2.0, factor_lluvia: 0.0});
-    $('escRes').textContent = 'Humedad actual ' + r.humedad_actual + '. Sin regar, a 3 h: ' + r.sin_riego_3h + '. El gemelo ordenaría ' + r.minutos + ' min (' + r.motivo + '), y a 3 h quedaría en ' + r.con_decision_3h + '. ' + r.aviso;
-    $('gEstado').textContent = 'Ola de calor simulada en S' + n + ' (radiación ×2,0, lluvia ×0): ' + r.minutos + ' min ordenados en escenario.';
-  } catch (e) { $('escRes').textContent = e.message; }
+    const r = await llamar('/api/escenario', {sector: n, factor_rad: 3.5, factor_lluvia: 0.0});
+    pintarEscenarioResultado(r, n, 3.5, 0.0);
+    $('gEstado').textContent = 'Ola de calor simulada en S' + n + ' (radiación ×3,5, lluvia ×0).';
+  } catch (e) { pintarEscenarioError(e.message); }
 };
 
 $('gSonda').onclick = async () => {
@@ -428,6 +529,7 @@ $('gReset').onclick = async () => {
     await llamar('/api/control', {accion: 'limite', minutos: ''});
     await llamar('/api/control', {accion: 'velocidad', valor: 600});
     await llamar('/api/control', {accion: 'reanudar'});
+    pintarEscenarioVacio();
     $('gEstado').textContent = 'Todo restablecido: sondas libres, enlace activo, sin límite diario y velocidad ×600.';
   } catch (e) { aviso(e.message); }
 };
@@ -437,10 +539,13 @@ $('velocidad').onchange = e => control('velocidad', {valor: Number(e.target.valu
 $('bEnlace').onclick = () => control(estado.enlace === 1 ? 'cortar_enlace' : 'restaurar_enlace');
 $('bLimite').onclick = () => control('limite', {minutos: $('limite').value});
 $('bEsc').onclick = async () => {
+  const n = Number($('escSector').value);
+  const fRad = Number($('escRad').value);
+  const fLluvia = Number($('escLluvia').value);
   try {
-    const r = await llamar('/api/escenario', {sector: Number($('escSector').value), factor_rad: Number($('escRad').value), factor_lluvia: Number($('escLluvia').value)});
-    $('escRes').textContent = 'Humedad actual ' + r.humedad_actual + '. Sin regar, a 3 h: ' + r.sin_riego_3h + '. El gemelo ordenaría ' + r.minutos + ' min (' + r.motivo + '), y a 3 h quedaría en ' + r.con_decision_3h + '. ' + r.aviso;
-  } catch (e) { $('escRes').textContent = e.message; }
+    const r = await llamar('/api/escenario', {sector: n, factor_rad: fRad, factor_lluvia: fLluvia});
+    pintarEscenarioResultado(r, n, fRad, fLluvia);
+  } catch (e) { pintarEscenarioError(e.message); }
 };
 
 (async function iniciar() {
