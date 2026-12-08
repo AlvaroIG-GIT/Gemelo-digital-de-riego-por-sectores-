@@ -33,6 +33,16 @@ def mensajes_de(s, patron_fin, sector=4):
 
 @unittest.skipUnless(HAY_DATOS, "falta el dataset en datos/")
 class TestSistema(unittest.TestCase):
+
+    def test_comparativa_multiperiodo_gemelo_frente_a_riego_de_siempre(self):
+        from gemelo.ejecutar_local import ejecutar_comparativa
+        resultado = ejecutar_comparativa([4, 5], dias=7.0, verbose=False)
+        self.assertEqual(len(resultado["filas"]), 8)
+        for n in (4, 5):
+            self.assertIn(n, resultado["medias"])
+            self.assertGreaterEqual(resultado["medias"][n]["banda_gemelo_pct"], 0.0)
+            self.assertLessEqual(resultado["medias"][n]["banda_gemelo_pct"], 100.0)
+            
     def test_req01_una_lectura_cada_10_minutos_simulados(self):
         s = crear_sistema(RAIZ, [4], INICIO)
         ejecutar_hasta(s, INICIO + timedelta(days=1))
@@ -170,6 +180,7 @@ class TestSistema(unittest.TestCase):
         for o in ordenes:
             self.assertIn("motivo", o)
             self.assertAlmostEqual(o["humedad_estimada"], estimaciones[o["k"]], delta=0.01)
+
 
 
 if __name__ == "__main__":
