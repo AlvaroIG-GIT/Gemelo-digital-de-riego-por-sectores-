@@ -54,10 +54,10 @@ El panel (`src/gemelo/panel_web/index.html`, servido por `panel.py`) reúne en u
 | :--- | :--- |
 | **Cabecera y control global** | Estado del enlace con el activo, botones de **Pausar / Reanudar**, selector de **Velocidad**, botón para **Cortar / Restaurar enlace** y reloj simulado |
 | **Comparativa superior** | Tabla comparativa frente al riego de referencia (tiempo en rango, minutos de válvula, litros estimados y ahorro estimado) junto con la nota de simulación |
-| **Esquema en vivo (`SVG`)** | Depósito, tubería principal, sectores con su humedad y calidad/estimación, sondas, válvulas (`V`), pasarela de campo, gemelo digital y meteorología; al pulsar sondas o válvulas se selecciona el elemento en la maqueta |
-| **Tarjetas por sector** | Lectura de sonda y calidad (`ok`, `saturado`, `sin_dato`, `sospechoso`, `invalido`), estimación, previsión, estado de válvula, diagnóstico, última orden, minutos ordenados hoy, gráfica en `<canvas>`, atascar/liberar sonda y anular última orden |
+| **Esquema en vivo (`SVG`)** | Depósito, tubería principal, sectores con su humedad y calidad/estimación, sondas, válvulas (`V`) sincronizadas en tiempo real con el estado de la tarjeta, pasarela de campo, gemelo digital y meteorología; al pulsar sondas o válvulas se selecciona el elemento en la maqueta |
+| **Tarjetas por sector** | Lectura de sonda y calidad (`ok`, `saturado`, `sin_dato`, `sospechoso`, `invalido`), estimación, previsión, estado de válvula, diagnóstico, aviso claro cuando la sonda es sospechosa (indicando que la decisión no se ancla a esa lectura y sigue con el modelo), minutos ordenados hoy, gráfica en `<canvas>`, atascar/liberar sonda (con aviso inmediato en la demostración) y anular última orden |
 | **Guion de la demostración** | Accesos rápidos para *Funcionamiento normal*, *Ola de calor*, *Sonda atascada*, *Corte de enlace a ×1440* y *Restablecer todo* |
-| **Alertas, decisiones y límite diario** | Historial de alertas y decisiones de riego, más el ajuste del **Máximo diario por sector (min)** |
+| **Alertas, decisiones y límite diario** | Historial de alertas (incluidos avisos inmediatos al atascar o liberar manualmente una sonda en demo), decisiones de riego filtradas para mostrar las órdenes efectivas (`minutos > 0`) o anuladas (`anulada`) sin el ruido de las evaluaciones de `0 min`, y el ajuste del **Máximo diario por sector (min)** con nota explicativa del tope diario por sector |
 | **Escenario (no se ejecuta)** | Permite probar **Radiación ×** y **Lluvia ×** por sector mostrando el resultado en el panel con indicadores visuales (incluyendo `OBLIGADO A REGAR`, `EXCESO DE AGUA` en rojo y `SIN RIEGO`) sin modificar el estado real ni las válvulas |
 | **Maqueta digital** | Árbol jerárquico (`ARN`) y tabla con `Tag`, `V`, `Q` y `K` del elemento seleccionado |
 
@@ -72,7 +72,7 @@ El panel (`src/gemelo/panel_web/index.html`, servido por `panel.py`) reúne en u
 | `mensajes.py` | Define la estructura de los mensajes con valor (`v`), calidad (`q`) y marca temporal (`k`) |
 | `calidad.py` | Aplica las reglas de validación, recorte y clasificación de calidad de las señales |
 | `datos.py` | Carga y prepara los datos del dataset de referencia para su uso en el sistema |
-| `simulador.py` | Gestiona el reloj simulado, la reproducción/simulación del activo, las válvulas, la comparativa y la inyección de fallos (corte de enlace y sonda atascada) |
+| `simulador.py` | Gestiona el reloj simulado, la reproducción/simulación del activo, las válvulas, la comparativa y la inyección de fallos (corte de enlace y sonda atascada/liberada) |
 | `conectores.py` | Implementa `ConectorSim` y `ConectorMet` para traducir señales, asignar calidad, controlar la falta de datos y suministrar información meteorológica |
 | `modelo.py` | Ejecuta `ServicioModelo` con los parámetros cargados desde `cuaderno/salidas/parametros_gemelo.json` y evalúa la validez de las estimaciones |
 | `diagnostico.py` | Ejecuta `ServicioDiagnostico` para detectar anomalías en las sondas y emitir alertas |
@@ -80,8 +80,8 @@ El panel (`src/gemelo/panel_web/index.html`, servido por `panel.py`) reúne en u
 | `historico.py` | Persiste en SQLite, organizada por sesiones, la información de señales, decisiones y alertas |
 | `mantenimiento.py` | Gestiona las operaciones de copia de seguridad y restauración del histórico |
 | `maqueta.py` | Lee `maqueta/maqueta.json` y expone sectores, elementos, bandas, caudales y tags |
-| `panel.py` | Sirve la interfaz web, los eventos en directo (`SSE`), los endpoints HTTP y las peticiones de control y escenarios |
-| `panel_web/index.html` | Interfaz web del panel en HTML, CSS y JavaScript (`SVG` y `<canvas>`) |
+| `panel.py` | Sirve la interfaz web, los eventos en directo (`SSE`), los endpoints HTTP, las alertas inmediatas de sonda, el filtrado de decisiones (`minutos > 0` o `anulada`) y las peticiones de control y escenarios |
+| `panel_web/index.html` | Interfaz web del panel en HTML, CSS y JavaScript (`SVG` y `<canvas>`) con válvulas sincronizadas, aviso de sonda sospechosa, nota del límite diario y escenarios hipotéticos |
 | `ejecutar_local.py` | Punto de entrada y utilidades para ejecución local y comparativas desde línea de comandos |
 
 ---
