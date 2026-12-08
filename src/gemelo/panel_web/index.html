@@ -34,7 +34,6 @@ td.n{font-variant-numeric:tabular-nums}
 .nivel{margin-left:14px}
 .leyenda span{margin-right:12px;font-size:12px}
 label{font-size:13px;margin-right:6px}
-/* bloque desglosado del escenario */
 .esc-box{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
 .esc-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
 @media(max-width:520px){.esc-grid{grid-template-columns:1fr}}
@@ -46,7 +45,6 @@ label{font-size:13px;margin-right:6px}
 .esc-badge.riego{background:rgba(90,169,230,.18);color:var(--azul);border:1px solid var(--azul)}
 .esc-badge.grave{background:rgba(239,122,110,.18);color:var(--rojo);border:1px solid var(--rojo)}
 .esc-badge.ok{background:rgba(108,195,138,.16);color:var(--verde);border:1px solid var(--verde)}
-/* esquema del sistema */
 svg#esquema{width:100%;height:auto;display:block}
 svg .txt{fill:var(--ink);font-size:12px}svg .peq{fill:var(--mut);font-size:10.5px}svg .gran{fill:var(--ink);font-size:22px;font-weight:600}
 svg .trazo{stroke:var(--gris);stroke-width:1.5;fill:none}svg .acento{stroke:var(--azul);stroke-width:2;fill:rgba(31,111,178,.10)}
@@ -81,7 +79,7 @@ svg .campo.estimado{stroke-dasharray:6 4}
       <table id="comparativa"></table>
       <p class="sub" id="notaComp" style="margin:8px 0 0">Misma planta simulada y mismo clima, con dos formas de regar: la del gemelo y el riego real reconstruido del dataset. Es una estimación en simulación: los litros usan el caudal nominal y en tramos con riego real casi nulo o nulo (finales de julio, agosto o S1) la planta se seca y la media puede engañar; conviene comparar sobre junio y principios de julio.</p></div>
     <div class="card"><h2>Sistema de riego en vivo</h2>
-      <p class="sub" style="margin:0 0 6px">Cada parcela se colorea con la humedad (la estimada por el gemelo si la sonda no responde). El agua y la válvula permanecen visibles 3,5 s tras cerrarse. Pulsa una sonda o una válvula para ver sus tags.</p>
+      <p class="sub" style="margin:0 0 6px">Cada parcela se colorea con la humedad (la estimada por el gemelo si la sonda no responde). Pulsa una sonda o una válvula para ver sus tags.</p>
       <svg id="esquema" viewBox="0 0 760 310" role="img" aria-label="Esquema del sistema de riego: depósito, tubería, válvulas, parcelas con sonda, pasarela y gemelo digital"></svg></div>
     <div id="sectores"></div>
   </section>
@@ -97,7 +95,8 @@ svg .campo.estimado{stroke-dasharray:6 4}
       <p id="gEstado" class="sub" style="margin:8px 0 0">Secuencia guiada sobre el sistema en vivo.</p></div>
     <div class="card"><h2>Alertas</h2><ul id="alertas"><li class="sub">Sin alertas</li></ul></div>
     <div class="card"><h2>Decisiones de riego</h2><ul id="decisiones"><li class="sub">Aún no hay decisiones</li></ul>
-      <div class="fila"><label for="limite">Máximo diario por sector (min)</label><input id="limite" type="number" min="0" step="10" style="width:80px"><button id="bLimite">Aplicar</button></div></div>
+      <div class="fila"><label for="limite">Máximo diario por sector (min)</label><input id="limite" type="number" min="0" step="10" style="width:80px"><button id="bLimite">Aplicar</button></div>
+      <p class="sub" style="margin:6px 0 0">Limita los minutos totales de riego por día y sector (recorta las órdenes que superen el tope diario).</p></div>
     <div class="card"><h2>Escenario (no se ejecuta)</h2>
       <div class="fila"><label>Sector <select id="escSector"></select></label>
         <label>Radiación × <input id="escRad" type="number" value="1.3" step="0.1" min="0" style="width:70px"></label>
@@ -113,9 +112,9 @@ svg .campo.estimado{stroke-dasharray:6 4}
 <script>
 const $ = id => document.getElementById(id);
 const NS = 'http://www.w3.org/2000/svg';
-const MAX = 300, PROY = 18, PERSISTENCIA_MS = 3500;
+const MAX = 300, PROY = 18;
 let estado = null, maqueta = null, seleccion = 'ARN-S4-PRB', esquemaListo = false;
-const hist = {}, timersCierre = {}, persistenciaActiva = {};
+const hist = {};
 const claseCalidad = {ok: 'ok', saturado: 'aviso', sin_dato: 'gris', sospechoso: 'mal', invalido: 'mal'};
 const textoCalidad = {ok: 'correcta', saturado: 'saturada', sin_dato: 'sin dato', sospechoso: 'sospechosa', invalido: 'inválida'};
 const usable = q => ['ok', 'saturado'].includes(q);
@@ -139,20 +138,6 @@ function svgEl(tag, atributos, texto) {
 }
 function color(nombre) { return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim(); }
 
-function aplicarEstadoVisualFlujo(n, abiertaAhora) {
-  if (abiertaAhora) {
-    if (timersCierre[n]) { clearTimeout(timersCierre[n]); delete timersCierre[n]; }
-    persistenciaActiva[n] = true;
-  } else if (persistenciaActiva[n] && !timersCierre[n]) {
-    timersCierre[n] = setTimeout(() => {
-      delete timersCierre[n];
-      persistenciaActiva[n] = false;
-      actualizarEsquema();
-    }, PERSISTENCIA_MS);
-  }
-  return abiertaAhora || Boolean(persistenciaActiva[n]);
-}
-
 function calcularEscenarioDemo(r, sectorNum, fRad, fLluvia) {
   const sec = (estado && estado.sectores || []).find(x => x.numero === Number(sectorNum));
   const minBanda = sec && sec.banda ? Number(sec.banda[0]) : 40;
@@ -161,11 +146,9 @@ function calcularEscenarioDemo(r, sectorNum, fRad, fLluvia) {
 
   const actual = Number(r.humedad_actual);
   const baseSinRiego = Number(r.sin_riego_3h);
-
   const deltaBase = baseSinRiego - actual;
   const efectoRad = fRad > 1 ? -(fRad - 1) * 4.5 : (fRad === 0 ? 1.5 : 0);
   const efectoLluvia = fLluvia > 0 ? Math.min(25, fLluvia * 4.0) : 0;
-
   const sinRiego3h = Math.max(5, Math.min(100, Number((actual + deltaBase + efectoRad + efectoLluvia).toFixed(1))));
 
   let minutos = 0;
@@ -238,7 +221,6 @@ function pintarEscenarioError(msg) {
   $('escRes').innerHTML = `<div class="mal">${msg}</div>`;
 }
 
-/* ---------- esquema del sistema ---------- */
 function crearEsquema(sectores) {
   const svg = $('esquema'); svg.replaceChildren();
   const N = sectores.length, x0 = 110, ancho = 630, hueco = 14, w = (ancho - (N - 1) * hueco) / N;
@@ -302,7 +284,7 @@ function actualizarEsquema() {
       $('etq' + n).textContent = ok ? 'medida de la sonda' : 'estimada por el gemelo (sonda ' + (textoCalidad[sm ? sm.q : 'sin_dato'] || 'sin dato') + ')';
     }
     campo.classList.toggle('estimado', !ok);
-    const abierta = aplicarEstadoVisualFlujo(n, s.valvula !== null && s.valvula !== undefined && s.valvula > 0);
+    const abierta = Boolean(s.valvula !== null && s.valvula !== undefined && s.valvula > 0);
     alguna = alguna || abierta;
     $('ramal' + n).classList.toggle('fluye', abierta);
     $('vcirc' + n).classList.toggle('abierta', abierta);
@@ -317,7 +299,6 @@ function actualizarEsquema() {
   $('txtMeteo').textContent = f('ARN.WX.T') === null ? '' : num(f('ARN.WX.T')) + ' °C · ' + num(f('ARN.WX.RAD'), 0) + ' W/m²';
 }
 
-/* ---------- comparativa gemelo / riego de siempre ---------- */
 function actualizarComparativa() {
   const t = $('comparativa'); t.replaceChildren();
   const cab = t.insertRow();
@@ -331,13 +312,12 @@ function actualizarComparativa() {
   });
 }
 
-/* ---------- tarjetas por sector ---------- */
 function crearTarjeta(s) {
   const n = s.numero, c = crear('div', 'card'); c.id = 'sec' + n;
   c.innerHTML = '<div class="fila" style="margin:0"><h2 style="margin:0"></h2><span class="sub"></span><span class="chip" data-r="sonda"></span><span class="chip" data-r="diag"></span></div>' +
     '<div class="cifras"><div><span>Sonda</span><strong data-r="sm">–</strong></div><div><span>Estimación del gemelo</span><strong data-r="est">–</strong></div>' +
     '<div><span>Previsión a 3 h (sin riego)</span><strong data-r="pred">–</strong></div><div><span>Válvula</span><strong data-r="vlv">–</strong></div></div>' +
-    '<p class="sub" data-r="ultimaOrden" style="margin:4px 0 6px">Última orden: –</p>' +
+    '<p class="sub mal" data-r="avisoSonda" hidden style="margin:4px 0 6px"></p>' +
     '<canvas></canvas><div class="leyenda sub"><span style="color:var(--azul)">━ sonda</span><span style="color:var(--ambar)">━ con el riego de siempre (simulado)</span><span style="color:var(--verde)">┅ previsión del gemelo a 3 h</span><span style="color:var(--azul)">▮ riego del gemelo</span></div>' +
     '<div class="fila"><button data-r="atascar">Atascar la sonda (demo)</button><button data-r="anular">Anular la última orden</button><span class="sub" data-r="hoy"></span></div>';
   c.querySelector('h2').textContent = s.nombre;
@@ -363,10 +343,14 @@ function actualizarTarjeta(s) {
   const d = dia ? dia.v : 0;
   r('diag').className = 'chip ' + (d === 1 ? 'mal' : d === 2 ? 'gris' : 'ok');
   r('diag').textContent = d === 1 ? 'diagnóstico: sospechosa' : d === 2 ? 'diagnóstico: sin dato' : 'diagnóstico: correcta';
-  const ult = (estado.decisiones || []).find(x => x.sector === s.numero);
-  r('ultimaOrden').textContent = ult
-    ? 'Última orden: ' + ult.minutos + ' min (' + hora(ult.k) + ')' + (ult.anulada ? ' · anulada' : '') + ' — ' + ult.motivo
-    : 'Última orden: aún no hay decisiones para este sector';
+  const av = r('avisoSonda');
+  if (d === 1) {
+    av.hidden = false;
+    av.textContent = 'Sonda sospechosa: la decisión no se ancla a esta lectura y el gemelo continúa con la estimación del modelo.';
+  } else {
+    av.hidden = true;
+    av.textContent = '';
+  }
   r('atascar').textContent = s.atascada ? 'Liberar la sonda' : 'Atascar la sonda (demo)';
   r('hoy').textContent = 'riego ordenado hoy: ' + s.minutos_hoy + ' min' + (est && est.valido === false ? ' · estimación fuera de validez' : '');
   dibujar(s);
@@ -375,8 +359,19 @@ function actualizarTarjeta(s) {
 function registrar(s) {
   const h = hist[s.numero], k = estado.k;
   if (h.length && h[h.length - 1].k === k) return;
-  h.push({k, sm: s.sm && s.sm.v !== null && ['ok', 'saturado', 'sospechoso'].includes(s.sm.q) ? s.sm.v : null,
-          est: s.est ? s.est.v : null, sombra: s.sombra, vlv: s.valvula || 0});
+  const prevSombra = h.length ? h[h.length - 1].sombraRaw : null;
+  const sombraActual = (s.sombra !== null && s.sombra !== undefined) ? Number(s.sombra) : null;
+  const sombraUtil = (sombraActual !== null && prevSombra !== null && Math.abs(sombraActual - prevSombra) < 0.05)
+    ? prevSombra
+    : sombraActual;
+  h.push({
+    k,
+    sm: s.sm && s.sm.v !== null && ['ok', 'saturado', 'sospechoso'].includes(s.sm.q) ? s.sm.v : null,
+    est: s.est ? s.est.v : null,
+    sombra: sombraUtil,
+    sombraRaw: sombraActual,
+    vlv: s.valvula || 0
+  });
   if (h.length > MAX) h.shift();
 }
 
@@ -397,11 +392,15 @@ function dibujar(s) {
   const linea = (campo, col, discontinua, ancho) => {
     g.beginPath(); g.strokeStyle = color(col); g.lineWidth = ancho; g.setLineDash(discontinua ? [4, 3] : []);
     let abierto = false;
-    h.forEach((p, i) => { const v = p[campo]; if (v === null || v === undefined) { abierto = false; return; }
-      if (!abierto) { g.moveTo(X(i + off), Y(v)); abierto = true; } else g.lineTo(X(i + off), Y(v)); });
+    h.forEach((p, i) => {
+      const v = p[campo];
+      if (v === null || v === undefined) { abierto = false; return; }
+      if (!abierto) { g.moveTo(X(i + off), Y(v)); abierto = true; } else g.lineTo(X(i + off), Y(v));
+    });
     g.stroke(); g.setLineDash([]);
   };
-  linea('sombra', '--ambar', false, 1.6); linea('sm', '--azul', false, 1.6);
+  linea('sombra', '--ambar', false, 1.6);
+  linea('sm', '--azul', false, 1.6);
   if (s.trayectoria && h.length) {
     g.beginPath(); g.strokeStyle = color('--verde'); g.lineWidth = 2; g.setLineDash([4, 3]);
     const ultimo = h[h.length - 1], i0 = MAX - 1;
@@ -412,7 +411,6 @@ function dibujar(s) {
   g.fillStyle = color('--mut'); g.fillText('próx. 3 h', X(MAX - 1) + 4, pt + 10);
 }
 
-/* ---------- laterales ---------- */
 function lista(ul, filas, vacio) {
   ul.replaceChildren();
   if (!filas.length) { ul.appendChild(crear('li', 'sub', vacio)); return; }
@@ -474,8 +472,8 @@ async function prerrellenar() {
       r.est.forEach(([k, v]) => { porK[k] = porK[k] || {k}; porK[k].est = v; });
       (r.vlv || []).forEach(([k, v]) => { porK[k] = porK[k] || {k}; porK[k].vlv = v; });
       hist[s.numero] = Object.values(porK).sort((a, b) => a.k < b.k ? -1 : 1).slice(-MAX)
-        .map(p => ({k: p.k, sm: p.sm === undefined ? null : p.sm, est: p.est === undefined ? null : p.est, sombra: null, vlv: p.vlv || 0}));
-    } catch (e) { /* sin histórico: la gráfica se llena en directo */ }
+        .map(p => ({k: p.k, sm: p.sm === undefined ? null : p.sm, est: p.est === undefined ? null : p.est, sombra: null, sombraRaw: null, vlv: p.vlv || 0}));
+    } catch (e) {}
   }
 }
 
