@@ -72,19 +72,3 @@ Usa el código y la maqueta del repositorio sin reconstruir la imagen y empieza 
 | El panel arranca pero no hay sectores o falla al cargar datos | Comprobar que existe `datos/arnesano/02_processed_data/Fusionado/dataset_zone_4.csv` |
 | `docker compose ps` no llega a `healthy` | Ver los mensajes con `docker compose logs gemelo` |
 | Se ve la versión antigua del panel | Recargar con Ctrl+F5 |
-
-## Copia y restauración sin scripts (Windows con restricciones)
-
-Si Windows no permite ejecutar los scripts de la carpeta `scripts`, los mismos pasos se hacen con comandos directos.
-
-Copia de seguridad (con el panel en marcha):
-
-    $ts = Get-Date -Format "yyyyMMdd_HHmmss"
-    docker compose exec -T gemelo python -m gemelo.mantenimiento copia --destino "/app/copias/historico_$ts.sqlite"
-
-Restauración desde la copia más reciente:
-
-    $ultima = (Get-ChildItem copias -Filter *.sqlite | Sort-Object LastWriteTime -Descending | Select-Object -First 1).Name
-    docker compose stop gemelo
-    docker compose run --rm -T gemelo python -m gemelo.mantenimiento restaurar "/app/copias/$ultima"
-    docker compose start gemelo
