@@ -2,7 +2,7 @@
 
     python iniciar_panel.py                 # abre http://127.0.0.1:8080
 
-Rutas:  GET /  ·  /api/estado  ·  /api/eventos (SSE)  ·  /api/maqueta  ·  /api/serie  ·  /api/historico
+Rutas:  GET /  ·  /api/estado  ·  /api/estimacion  ·  /api/eventos (SSE)  ·  /api/maqueta  ·  /api/serie  ·  /api/historico
         POST /api/control  ·  /api/escenario
 El panel solo escucha en 127.0.0.1: no hay autenticación (los roles del REQ-33 quedan pendientes).
 """
@@ -200,12 +200,12 @@ class Panel:
                     "aviso": "Escenario sobre el modelo: no se ejecuta ninguna orden. La radiación sustituye a la temperatura."}
 
     def estimacion(self, sector: int, horas: int) -> dict:
-        """REQ-16: estimacion del modelo a +1, +3 o +6 h, sin riego adicional."""
+        """REQ-16: estimación del modelo a +1, +3 o +6 h, sin riego adicional."""
         with self.lock:
             msg = self.s.bus.ultimo(f"arn/s{sector}/pred3h")
             est = self.s.bus.ultimo(f"arn/s{sector}/est")
             if msg is None or est is None:
-                raise ValueError("Todavia no hay estimacion para ese sector")
+                raise ValueError("Todavía no hay estimación para ese sector")
             previsiones = msg.get("previsiones", {})
             if f"{horas}h" not in previsiones:
                 raise ValueError("horas debe ser 1, 3 o 6")
