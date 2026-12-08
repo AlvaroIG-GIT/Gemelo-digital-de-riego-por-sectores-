@@ -12,6 +12,7 @@ import csv
 from datetime import datetime, timedelta
 from pathlib import Path
 from .sistema import crear_sistema
+from datetime import datetime, timedelta
 
 RAIZ = Path(__file__).resolve().parents[2]
 
@@ -59,6 +60,7 @@ def ejecutar(sistema, dias: float, eventos: list, salida_csv=None, verbose: bool
                           litros_gemelo=round(st["min_gemelo"] * caudal), litros_real=round(st["min_real"] * caudal))
     return resumen
 
+RAIZ = Path(__file__).resolve().parents[2]
 
 def main(argv=None) -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -70,7 +72,12 @@ def main(argv=None) -> None:
     ap.add_argument("--atascar", nargs=3, metavar=("SECTOR", "INSTANTE", "HORAS"))
     ap.add_argument("--limite-diario", type=int, default=None)
     ap.add_argument("--salida", default=None, help="fichero CSV con la serie completa")
+    ap.add_argument("--comparar", action="store_true",
+                    help="compara gemelo y riego de siempre en 4 periodos de 7 días")
     a = ap.parse_args(argv)
+    if a.comparar:
+        ejecutar_comparativa(a.sectores, dias=a.dias, limite_diario=a.limite_diario, salida_csv=a.salida, verbose=True)
+        return
 
     sistema = crear_sistema(RAIZ, a.sectores, a.inicio, a.modo, a.limite_diario)
     sim = sistema.simulador
@@ -108,6 +115,61 @@ def main(argv=None) -> None:
     if a.salida:
         print(f"Serie completa guardada en {a.salida}")
 
+
+PERIODOS_COMPARATIVA = (
+    ("10 jun", datetime(2025, 6, 10, 0, 0)),
+    ("1 jul", datetime(2025, 7, 1, 0, 0)),
+    ("15 jul", datetime(2025, 7, 15, 0, 0)),
+    ("20 ago", datetime(2025, 8, 20, 0, 0)),
+)
+
+
+def ejecutar_comparativa(sectores: list[int], dias: float = 7.0, limite_diario: int | None = None,
+                         salida_csv=None, verbose: bool = True) -> dict:
+    """Ejecuta el gemelo frente al riego de siempre en 4 periodos de 7 días e imprime tabla y medias."""
+    filas_tabla = []
+    acumulado = {n: {"banda_gem": [], "banda_sim": [], "min_gem": [], "min_sim": []} for n in sectores}
+
+    for etiqueta, inicio in PERIODOS_COMPARATIVA:
+        s = crear_sistema(RAIZ, sectores, inicio, "lazo_cerrado", limite_diario, guardar_registro=False)
+        res = ejecutar(s, dias, [], verbose=False)
+        for n in sectores:
+            r = res[n]
+            acumulado[n]["banda_gem"].append(r["en_banda_pct"])
+            acumulado[n]["banda_sim"].append(r["en_banda_real_pct"])
+            acumulado[n]["min_gem"].append(r["minutos_gemelo"])
+            acumulado[n]["min_sim"].append(r["minutos_real"])
+            filas_tabla.append([etiqueta, n, round(r["en_banda_pct"], 1), round(r["en_banda_real_pct"], 1),
+                                r["minutos_gemelo"], r["minutos_real"]])
+
+    medias = {}
+    for n in sectores:
+        a = acumulado[n]
+        medias[n] = {
+            "banda_gemelo_pct": round(sum(a["banda_gem"]) / len(a["banda_gem"]), 1),
+            "banda_real_pct": round(sum(a["banda_sim"]) / len(a["banda_sim"]), 1),
+            "min_gemelo": round(sum(a["min_gem"]) / len(a["min_gem"]), 1),
+            "min_real": round(sum(a["min_sim"]) / len(a["min_sim"]), 1),
+        }
+
+    if salida_csv:
+        with open(salida_csv, "w", newline="", encoding="utf-8") as fh:
+            w = csv.writer(fh)
+            w.writerow(["periodo", "sector", "en_banda_gemelo_pct", "en_banda_siempre_pct",
+                        "min_gemelo", "min_siempre"])
+            w.writerows(filas_tabla)
+
+    if verbose:
+        print("\nComparativa en 4 periodos de 7 días (gemelo / riego de siempre)")
+        print(f"{'Periodo':10s} {'Sector':6s} {'Rango gem/sim':15s} {'Válvula gem/sim (min)':22s}")
+        for periodo, n, rg, rs, mg, ms in filas_tabla:
+            print(f"{periodo:10s} S{n:<5d} {rg:>5.1f}% / {rs:>5.1f}%   {mg:>5d} / {ms:>5d}")
+        print("\nMedia por sector (4 periodos)")
+        for n, m in medias.items():
+            print(f"  S{n}: rango {m['banda_gemelo_pct']:.1f}% / {m['banda_real_pct']:.1f}% · "
+                  f"válvula {m['min_gemelo']:.1f} / {m['min_real']:.1f} min")
+
+    return {"filas": filas_tabla, "medias": medias}
 
 if __name__ == "__main__":
     main()
