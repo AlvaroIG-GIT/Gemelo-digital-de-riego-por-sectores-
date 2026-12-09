@@ -37,6 +37,7 @@ class Panel:
         self.velocidad = velocidad
         self.pausado = pausado
         self.alertas = collections.deque(maxlen=60)
+        self._alerta_seq = 0
         self._parar = threading.Event()
         self._real = {n: collections.deque(maxlen=600) for n in sistema.simulador.sectores}
         self._dia_previo: dict = {}
@@ -45,7 +46,8 @@ class Panel:
         self._enlace_previo = 1
 
     def _alerta(self, k: str, nivel: str, texto: str) -> None:
-        self.alertas.appendleft({"k": k, "nivel": nivel, "texto": texto})
+        self._alerta_seq += 1
+        self.alertas.appendleft({"id": self._alerta_seq, "k": k, "nivel": nivel, "texto": texto})
 
     def _alerta_dia(self, topic, p):
         n = p["tag"].split(".")[1][1:]
@@ -112,7 +114,7 @@ class Panel:
                 sectores.append({
                     "numero": n, "id": sec.id, "nombre": sec.nombre, "rol": sec.rol, "banda": list(sec.banda),
                     "rango_validado": list(self.s.modelo.configs[n].rango_validado),
-                    "sm": ret.get(f"arn/s{n}/sm"), "est": ret.get(f"arn/s{n}/est"), "pred3h": ret.get(f"arn/s{n}/pred3h"),
+                    "sm": ret.get(f"arn/s{n}/sm"), "est": ret.get(f"arn/s{n}/est"), "pred3h": self._pred3h_con_horizontes(n, ret),
                     "valvula": (ret.get(f"arn/s{n}/vlv") or {}).get("v"), "dia": ret.get(f"arn/s{n}/dia"),
                     "trayectoria": (ret.get(f"arn/s{n}/pred3h") or {}).get("trayectoria"),
                     "real": round(sim.th[n], 2) if sim.modo == "lazo_cerrado" else None,
@@ -129,9 +131,29 @@ class Panel:
                      "anulada": d.anulada}
                     for d in reversed(self.s.decision.decisiones)
                     if d.minutos > 0 or d.anulada
-                ][:20],
-                "alertas": list(self.alertas)[:25], "limite_diario": self.s.decision.limite_diario,
+                ][:30],
+                "alertas": list(self.alertas)[:25],
                 "ordenes_perdidas": len(sim.ordenes_perdidas)}
+
+    def _pred3h_con_horizontes(self, n: int, ret: dict):
+        msg = ret.get(f"arn/s{n}/pred3h")
+        if not isinstance(msg, dict):
+            return msg
+        out = dict(msg)
+        prev = dict(out.get("previsiones") or {})
+        tray = out.get("trayectoria") or []
+        if tray:
+            if "1h" not in prev:
+                prev["1h"] = tray[min(5, len(tray) - 1)]
+            if "3h" not in prev and out.get("v") is not None:
+                prev["3h"] = out["v"]
+            if "6h" not in prev:
+                # Extrapolación lineal suave a partir de la trayectoria de 3h si el modelo solo emite hasta 3h
+                base = tray[0] if len(tray) > 0 else out.get("v", 0)
+                fin = tray[-1] if len(tray) > 0 else out.get("v", 0)
+                prev["6h"] = round(max(0.0, min(100.0, fin + (fin - base))), 1)
+        out["previsiones"] = prev
+        return out
 
     def _comparativa(self, n: int):
         sim = self.s.simulador
@@ -173,9 +195,8 @@ class Panel:
             elif accion == "anular":
                 n = int(datos["sector"])
                 self.s.bus.publicar(f"arn/s{n}/anular", {"k": iso(sim.k)})
-            elif accion == "limite":
-                valor = datos.get("minutos")
-                self.s.decision.limite_diario = None if valor in (None, "") else max(0, int(valor))
+            elif accion == "limpiar_alertas":
+                self.alertas.clear()
             else:
                 raise ValueError(f"Acción desconocida: {accion}")
         self._notificar()
@@ -196,7 +217,7 @@ class Panel:
             ventana = k.replace(hour=9, minute=0)
             decision = dec.decidir(sec, est[0], dec.Prevision(rad, lluvia), p, ventana)
             n = [0.0] * dec.PASOS_HORIZONTE
-            con = [1.0 if j < decision.minutos // 10 else 0.0 for j in range(dec.PASOS_HORIZONTE)]
+            con = [min(1.0, max(0.0, (decision.minutos - j * 10) / 10.0)) for j in range(dec.PASOS_HORIZONTE)]
             return {"sector": sector, "humedad_actual": round(est[0], 1), "banda": list(sec.banda),
                     "sin_riego_3h": round(predecir(est[0], n, list(rad), list(lluvia), p)[-1], 1),
                     "minutos": decision.minutos, "motivo": decision.motivo,

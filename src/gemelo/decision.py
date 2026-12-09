@@ -62,5 +62,5 @@ def decidir(sector: Sector, humedad_estimada: float, prev: Prevision, p: Paramet
         restante = max(0, limite_diario - minutos_hoy)
         if minutos > restante:
             minutos = restante
-            motivo += f"; recortado por el máximo diario de {limite_diario} min"
+            motivo += f"; recortado a {minutos} min por el máximo diario de {limite_diario} min (acumulado hoy: {minutos_hoy} min)"
     return Decision(sector.numero, ahora, humedad_estimada, minutos, motivo)

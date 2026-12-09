@@ -10,7 +10,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 "Segoe UI","Avenir Next",system-ui,sans-serif}
 header{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line)}
-h1{font-size:18px;margin:0}h2{font-size:14px;margin:0 0 8px}
+h1{font-size:18px;margin:0}h2{font-size:14px;margin:0 0 8px}h3{font-size:12.5px;margin:10px 0 5px;color:var(--mut);text-transform:uppercase;letter-spacing:.03em}
 #reloj{font-variant-numeric:tabular-nums;font-size:18px;font-weight:600;margin-left:auto}
 .chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid currentColor}
 .ok{color:var(--verde)}.aviso{color:var(--ambar)}.mal{color:var(--rojo)}.gris{color:var(--gris)}.info{color:var(--azul)}
@@ -18,7 +18,7 @@ button,select,input{font:inherit;color:var(--ink);background:var(--bg);border:1p
 button{cursor:pointer}button:hover{border-color:var(--azul)}button.peligro{border-color:var(--rojo);color:var(--rojo)}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--azul);outline-offset:2px}
 #aviso{background:var(--rojo);color:#fff;padding:8px 18px}
-main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:14px;padding:14px 18px;max-width:1400px;margin:auto}
+main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(340px,1fr);gap:14px;padding:14px 18px;max-width:1400px;margin:auto}
 @media(max-width:900px){main{grid-template-columns:1fr}}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:14px}
 .sub{color:var(--mut);font-size:12px}
@@ -27,11 +27,24 @@ main{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(300px,1fr);gap:14
 .cifras span{display:block;color:var(--mut);font-size:11.5px}.cifras strong{font-size:20px;font-variant-numeric:tabular-nums}
 canvas{width:100%;height:170px;display:block}
 .fila{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
-ul{list-style:none;margin:0;padding:0;max-height:210px;overflow:auto}li{padding:4px 0;border-bottom:1px solid var(--line);font-size:13px}
-table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}th{color:var(--mut);font-weight:500}
+.sec-cab{justify-content:space-between}
+.sec-cab-izq{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;min-width:0}
+.sec-cab-der{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-left:auto}
+ul{list-style:none;margin:0;padding:0;max-height:220px;overflow:auto}
+li.alerta-item{padding:7px 8px;border-bottom:1px solid var(--line);font-size:13px}
+li.alerta-nueva{background:rgba(90,169,230,.14);border-radius:7px;margin-bottom:4px;border-bottom-color:transparent}
+.badge-nueva{display:inline-block;margin-left:6px;padding:1px 6px;border-radius:99px;font-size:10px;font-weight:700;letter-spacing:.03em;background:var(--azul);color:#fff;vertical-align:middle}
+.cultivo-bloque{margin-top:10px;border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--bg)}
+.cultivo-cab{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:12.5px;font-weight:600}
+.cultivo-tabla{width:100%;border-collapse:collapse;font-size:12px}
+.cultivo-tabla th,.cultivo-tabla td{text-align:left;padding:5px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.cultivo-tabla tr:last-child td{border-bottom:none}
+.cultivo-tabla tr.dec-nueva td{background:rgba(90,169,230,.12)}
+.dec-min{font-weight:700;color:var(--azul);white-space:nowrap;font-variant-numeric:tabular-nums}
+table.comp{width:100%;border-collapse:collapse;font-size:12.5px}table.comp th,table.comp td{text-align:left;padding:4px 6px;border-bottom:1px solid var(--line)}table.comp th{color:var(--mut);font-weight:500}
 td.n{font-variant-numeric:tabular-nums}
 .arbol button{margin:2px 4px 2px 0;padding:3px 8px;font-size:12.5px}.arbol .sel{border-color:var(--azul);color:var(--azul)}
-.nivel{margin-left:14px}
+.nivel{margin-left:10px}
 .leyenda span{margin-right:12px;font-size:12px}
 label{font-size:13px;margin-right:6px}
 .esc-box{margin-top:10px;padding:12px 14px;border-radius:10px;background:var(--bg);border:1px solid var(--line)}
@@ -70,13 +83,13 @@ svg .campo.estimado{stroke-dasharray:6 4}
     <option value="1440">×1440 · un día por minuto</option><option value="3600">×3600 · 6 h por minuto</option></select></label>
   <button id="bEnlace" class="peligro">Cortar enlace</button>
   <span id="modo" class="sub"></span>
-  <span id="reloj">--</span>
+  <span id="reloj" title="Fecha y hora dentro de la simulación (dataset Arnesano 2025)">--</span>
 </header>
 <div id="aviso" hidden></div>
 <main>
   <section>
     <div class="card"><h2>Escenario hipotético (no modifica el sistema)</h2>
-      <table id="comparativa"></table>
+      <table id="comparativa" class="comp"></table>
       <p class="sub" id="notaComp" style="margin:8px 0 0">Misma planta simulada y mismo clima, con dos formas de regar: la del gemelo y el riego real reconstruido del dataset. Es una estimación en simulación: los litros usan el caudal nominal y en tramos con riego real casi nulo o nulo (finales de julio, agosto o S1) la planta se seca y la media puede engañar; conviene comparar sobre junio y principios de julio.</p></div>
     <div class="card"><h2>Sistema de riego en vivo</h2>
       <p class="sub" style="margin:0 0 6px">Cada parcela se colorea con la humedad (la estimada por el gemelo si la sonda no responde). Pulsa una sonda o una válvula para ver sus tags.</p>
@@ -93,10 +106,25 @@ svg .campo.estimado{stroke-dasharray:6 4}
         <button id="gReset">Restablecer todo</button>
       </div>
       <p id="gEstado" class="sub" style="margin:8px 0 0">Secuencia guiada sobre el sistema en vivo.</p></div>
-    <div class="card"><h2>Alertas</h2><ul id="alertas"><li class="sub">Sin alertas</li></ul></div>
-    <div class="card"><h2>Decisiones de riego</h2><ul id="decisiones"><li class="sub">Aún no hay decisiones</li></ul>
-      <div class="fila"><label for="limite">Máximo diario por sector (min)</label><input id="limite" type="number" min="0" step="10" style="width:80px"><button id="bLimite">Aplicar</button></div>
-      <p class="sub" style="margin:6px 0 0">Limita los minutos totales de riego por día y sector (recorta las órdenes que superen el tope diario).</p></div>
+
+    <div class="card">
+      <div class="fila" style="margin:0 0 6px;justify-content:space-between">
+        <h2 style="margin:0">Alertas</h2>
+        <button id="bLimpiarAlertas" style="padding:2px 8px;font-size:12px">Limpiar</button>
+      </div>
+      <p class="sub" style="margin:0 0 6px">Instante simulado (DD/MM HH:MM). La etiqueta <strong>NUEVA</strong> permanece en la última alerta hasta que entre otra.</p>
+      <ul id="alertas"><li class="sub alerta-item">Sin alertas</li></ul>
+    </div>
+
+    <div class="card">
+      <div class="fila" style="margin:0 0 6px;justify-content:space-between">
+        <h2 style="margin:0">Decisiones de riego</h2>
+        <span id="resumenHoy" class="sub"></span>
+      </div>
+      <p class="sub" style="margin:0 0 6px">Evaluaciones a las 06:00, 09:00, 12:00 y 15:00 (horario simulado). Separadas por cultivo; <strong>NUEVA</strong> marca la última decisión hasta que entra otra.</p>
+      <div id="tablasDecisiones"></div>
+    </div>
+
     <div class="card"><h2>Escenario (no se ejecuta)</h2>
       <div class="fila"><label>Sector <select id="escSector"></select></label>
         <label>Radiación × <input id="escRad" type="number" value="1.3" step="0.1" min="0" style="width:70px"></label>
@@ -105,8 +133,10 @@ svg .campo.estimado{stroke-dasharray:6 4}
       <div id="escRes" class="esc-box">
         <div class="sub">Prueba Radiación × y Lluvia × para ver secado rápido, riego obligado o exceso de agua.</div>
       </div></div>
+
     <div class="card"><h2>Maqueta digital</h2><div id="arbol" class="arbol"></div>
-      <p id="elSel" class="sub" style="margin:8px 0 4px"></p><table id="tagsel"></table></div>
+      <p id="elSel" class="sub" style="margin:8px 0 4px"></p><table id="tagsel" class="comp"></table>
+      <p class="sub" style="margin:6px 0 0">Columna K: fecha y hora simulada de la última actualización de ese tag.</p></div>
   </aside>
 </main>
 <script>
@@ -137,6 +167,15 @@ function svgEl(tag, atributos, texto) {
   return e;
 }
 function color(nombre) { return getComputedStyle(document.documentElement).getPropertyValue(nombre).trim(); }
+
+function nombreCultivoPorSector(s) {
+  const txt = ((s && s.nombre) || '').toLowerCase();
+  if (txt.includes('tomat')) return 'Tomate';
+  if (txt.includes('calabac')) return 'Calabacín';
+  if (txt.includes('arándan') || txt.includes('arandan')) return 'Arándanos';
+  const mapa = {1: 'Tomate', 4: 'Calabacín', 5: 'Arándanos'};
+  return mapa[s && s.numero] || (s ? s.nombre : 'Sector');
+}
 
 function calcularEscenarioDemo(r, sectorNum, fRad, fLluvia) {
   const sec = (estado && estado.sectores || []).find(x => x.numero === Number(sectorNum));
@@ -314,14 +353,14 @@ function actualizarComparativa() {
 
 function crearTarjeta(s) {
   const n = s.numero, c = crear('div', 'card'); c.id = 'sec' + n;
-  c.innerHTML = '<div class="fila" style="margin:0"><h2 style="margin:0"></h2><span class="sub"></span><span class="chip" data-r="sonda"></span><span class="chip" data-r="diag"></span></div>' +
+  c.innerHTML = '<div class="fila sec-cab" style="margin:0"><div class="sec-cab-izq"><h2 style="margin:0"></h2><span class="sub"></span></div><div class="sec-cab-der"><span class="chip" data-r="sonda"></span><span class="chip" data-r="diag"></span></div></div>' +
     '<div class="cifras"><div><span>Sonda</span><strong data-r="sm">–</strong></div><div><span>Estimación del gemelo</span><strong data-r="est">–</strong></div>' +
-    '<div><span>Previsión a 3 h (sin riego)</span><strong data-r="pred">–</strong></div><div><span>Válvula</span><strong data-r="vlv">–</strong></div></div>' +
+    '<div><span>Previsión 1 h / 3 h / 6 h</span><strong data-r="pred">–</strong></div><div><span>Válvula</span><strong data-r="vlv">–</strong></div></div>' +
     '<p class="sub mal" data-r="avisoSonda" hidden style="margin:4px 0 6px"></p>' +
     '<canvas></canvas><div class="leyenda sub"><span style="color:var(--azul)">━ sonda</span><span style="color:var(--ambar)">━ con el riego de siempre (simulado)</span><span style="color:var(--verde)">┅ previsión del gemelo a 3 h</span><span style="color:var(--azul)">▮ riego del gemelo</span></div>' +
     '<div class="fila"><button data-r="atascar">Atascar la sonda (demo)</button><button data-r="anular">Anular la última orden</button><span class="sub" data-r="hoy"></span></div>';
   c.querySelector('h2').textContent = s.nombre;
-  c.querySelector('.sub').textContent = 'rango óptimo ' + s.banda[0] + '–' + s.banda[1] + ' · ' + s.rol + (s.rol === 'secundario' ? ' · validación débil' : '');
+  c.querySelector('.sub').textContent = 'rango ' + s.banda[0] + '–' + s.banda[1] + ' · ' + s.rol + (s.rol === 'secundario' ? ' · val. débil' : '');
   c.querySelector('[data-r=atascar]').onclick = () => control(estado.sectores.find(x => x.numero === n).atascada ? 'liberar' : 'atascar', {sector: n});
   c.querySelector('[data-r=anular]').onclick = () => control('anular', {sector: n});
   $('sectores').appendChild(c);
@@ -332,13 +371,17 @@ function crearTarjeta(s) {
 function actualizarTarjeta(s) {
   const c = $('sec' + s.numero), r = k => c.querySelector('[data-r=' + k + ']');
   const sm = s.sm, est = s.est, dia = s.dia;
-  const rv = s.rango_validado ? ' · validado modelo ' + s.rango_validado[0] + '–' + s.rango_validado[1] : '';
-  c.querySelector('.sub').textContent = 'rango óptimo ' + s.banda[0] + '–' + s.banda[1] + ' · ' + s.rol + (s.rol === 'secundario' ? ' · validación débil' : '') + rv;
+  const rv = s.rango_validado ? ' · mod. ' + s.rango_validado[0] + '–' + s.rango_validado[1] : '';
+  c.querySelector('.sub').textContent = 'rango ' + s.banda[0] + '–' + s.banda[1] + ' · ' + s.rol + (s.rol === 'secundario' ? ' · val. débil' : '') + rv;
   r('sm').textContent = sm && sm.v !== null ? num(sm.v) : '–';
   const q = sm ? sm.q : 'sin_dato';
   r('sonda').className = 'chip ' + (claseCalidad[q] || 'gris'); r('sonda').textContent = 'sonda ' + (textoCalidad[q] || q);
   r('est').textContent = est ? num(est.v) : '–';
-  r('pred').textContent = s.pred3h ? num(s.pred3h.v) : '–';
+  const prevMap = (s.pred3h && s.pred3h.previsiones) || {};
+  const p1 = prevMap['1h'] !== undefined ? num(prevMap['1h']) : '–';
+  const p3 = s.pred3h && s.pred3h.v !== undefined ? num(s.pred3h.v) : (prevMap['3h'] !== undefined ? num(prevMap['3h']) : '–');
+  const p6 = prevMap['6h'] !== undefined ? num(prevMap['6h']) : '–';
+  r('pred').textContent = `${p1} / ${p3} / ${p6}`;
   r('vlv').textContent = s.valvula === null || s.valvula === undefined ? '–' : (s.valvula > 0 ? 'abierta' : 'cerrada');
   const d = dia ? dia.v : 0;
   r('diag').className = 'chip ' + (d === 1 ? 'mal' : d === 2 ? 'gris' : 'ok');
@@ -411,18 +454,83 @@ function dibujar(s) {
   g.fillStyle = color('--mut'); g.fillText('próx. 3 h', X(MAX - 1) + 4, pt + 10);
 }
 
-function lista(ul, filas, vacio) {
-  ul.replaceChildren();
-  if (!filas.length) { ul.appendChild(crear('li', 'sub', vacio)); return; }
-  filas.forEach(f => ul.appendChild(f));
-}
-
 function actualizarLaterales() {
-  lista($('alertas'), estado.alertas.map(a => { const li = crear('li'); li.appendChild(crear('span', 'chip ' + (a.nivel === 'alta' ? 'mal' : a.nivel === 'media' ? 'aviso' : 'info'), a.nivel));
-    li.appendChild(crear('span', 'nivel', hora(a.k) + ' · ' + a.texto)); return li; }), 'Sin alertas');
-  lista($('decisiones'), estado.decisiones.map(d => crear('li', d.anulada ? 'gris' : '',
-    hora(d.k) + ' · sector ' + d.sector + ' · ' + d.minutos + ' min' + (d.anulada ? ' (anulada)' : '') + ' — ' + d.motivo)), 'Aún no hay decisiones');
-  if (document.activeElement !== $('limite')) $('limite').value = estado.limite_diario === null ? '' : estado.limite_diario;
+  // Alertas: estado.alertas viene ordenado de más reciente a más antigua (appendleft).
+  // La primera alerta (idx === 0) mantiene NUEVA hasta que llegue una alerta posterior.
+  const ulAlertas = $('alertas');
+  ulAlertas.replaceChildren();
+  if (!estado.alertas || !estado.alertas.length) {
+    ulAlertas.appendChild(crear('li', 'sub alerta-item', 'Sin alertas'));
+  } else {
+    estado.alertas.forEach((a, idx) => {
+      const esUltima = idx === 0;
+      const li = crear('li', 'alerta-item' + (esUltima ? ' alerta-nueva' : ''));
+      li.appendChild(crear('span', 'chip ' + (a.nivel === 'alta' ? 'mal' : a.nivel === 'media' ? 'aviso' : 'info'), a.nivel));
+      if (esUltima) li.appendChild(crear('span', 'badge-nueva', 'NUEVA'));
+      li.appendChild(crear('span', 'nivel', 'Sim ' + hora(a.k) + ' · ' + a.texto));
+      ulAlertas.appendChild(li);
+    });
+  }
+
+  // Decisiones: 3 tablas separadas por cultivo (Tomate, Calabacín, Arándanos)
+  const contDec = $('tablasDecisiones');
+  contDec.replaceChildren();
+  const sectoresPorNum = {};
+  (estado.sectores || []).forEach(s => { sectoresPorNum[s.numero] = s; });
+
+  const ordenCultivos = ['Tomate', 'Calabacín', 'Arándanos'];
+  const grupos = {Tomate: [], Calabacín: [], Arándanos: []};
+  const decs = estado.decisiones || [];
+  const ultimaDecIndexPorCultivo = {};
+
+  decs.forEach((d, idx) => {
+    const sec = sectoresPorNum[d.sector] || {numero: d.sector, nombre: 'Sector ' + d.sector};
+    const cult = nombreCultivoPorSector(sec);
+    if (!grupos[cult]) grupos[cult] = [];
+    grupos[cult].push({d, idx});
+    if (ultimaDecIndexPorCultivo[cult] === undefined) {
+      ultimaDecIndexPorCultivo[cult] = idx;
+    }
+  });
+
+  ordenCultivos.forEach(cult => {
+    const secMatch = (estado.sectores || []).find(s => nombreCultivoPorSector(s) === cult);
+    const bloque = crear('div', 'cultivo-bloque');
+    const cab = crear('div', 'cultivo-cab');
+    cab.appendChild(crear('span', '', cult + (secMatch ? ' (S' + secMatch.numero + ')' : '')));
+    cab.appendChild(crear('span', 'sub', secMatch ? 'Hoy: ' + secMatch.minutos_hoy + ' min' : ''));
+    bloque.appendChild(cab);
+
+    const filas = grupos[cult] || [];
+    if (!filas.length) {
+      bloque.appendChild(crear('div', 'sub', 'Sin decisiones registradas aún para ' + cult.toLowerCase() + '.'));
+    } else {
+      const tbl = crear('table', 'cultivo-tabla');
+      const thead = tbl.createTHead().insertRow();
+      ['Instante', 'Riego', 'Detalle'].forEach(t => thead.appendChild(crear('th', '', t)));
+      const tbody = tbl.createTBody();
+      filas.forEach(({d, idx}) => {
+        const esNueva = ultimaDecIndexPorCultivo[cult] === idx;
+        const tr = tbody.insertRow();
+        if (esNueva) tr.className = 'dec-nueva';
+
+        const tdHora = tr.insertCell();
+        tdHora.textContent = hora(d.k);
+        if (esNueva) tdHora.appendChild(crear('span', 'badge-nueva', 'NUEVA'));
+
+        const tdMin = tr.insertCell();
+        tdMin.className = 'dec-min';
+        tdMin.textContent = d.minutos + ' min' + (d.anulada ? ' (anulada)' : '');
+
+        const tdMot = tr.insertCell();
+        tdMot.textContent = d.motivo;
+      });
+      bloque.appendChild(tbl);
+    }
+    contDec.appendChild(bloque);
+  });
+
+  $('resumenHoy').textContent = 'Hoy: ' + estado.sectores.map(s => nombreCultivoPorSector(s) + ' ' + s.minutos_hoy + 'm').join(' · ');
 }
 
 function elementos() {
@@ -436,7 +544,7 @@ function pintarTags() {
   const el = elementos().find(e => e.id === seleccion);
   $('elSel').textContent = el ? el.id + ' · ' + el.nombre : '';
   const t = $('tagsel'); t.replaceChildren();
-  const cab = t.insertRow(); ['Tag', 'V', 'Q', 'K'].forEach(x => cab.appendChild(crear('th', '', x)));
+  const cab = t.insertRow(); ['Tag', 'V', 'Q', 'K (sim)'].forEach(x => cab.appendChild(crear('th', '', x)));
   ((el && el.tags) || []).forEach(tag => { const d = (estado.tags || {})[tag], f = t.insertRow();
     [tag, d ? num(d.v, 2) : '–', d ? d.q : '–', d ? hora(d.k) : '–'].forEach(x => f.insertCell().textContent = x); });
   if (el && !(el.tags || []).length) { const f = t.insertRow(); f.insertCell().textContent = 'Este elemento no tiene tags propios'; }
@@ -454,7 +562,7 @@ function actualizar() {
   estado.sectores.forEach(s => { if (!$('sec' + s.numero)) crearTarjeta(s); registrar(s); actualizarTarjeta(s); });
   if (!esquemaListo) crearEsquema(estado.sectores);
   actualizarEsquema(); actualizarComparativa();
-  $('reloj').textContent = hora(estado.k);
+  $('reloj').textContent = 'Sim: ' + hora(estado.k);
   const en = $('enlace'); en.className = 'chip ' + (estado.enlace === 1 ? 'ok' : 'mal'); en.textContent = estado.enlace === 1 ? 'Enlace con el activo: activo' : 'Enlace con el activo: CAÍDO';
   $('bEnlace').textContent = estado.enlace === 1 ? 'Cortar enlace' : 'Restaurar enlace';
   $('bPausa').textContent = estado.pausado ? 'Reanudar' : 'Pausar';
@@ -524,18 +632,18 @@ $('gReset').onclick = async () => {
   try {
     for (const s of (estado ? estado.sectores : [])) await llamar('/api/control', {accion: 'liberar', sector: s.numero});
     await llamar('/api/control', {accion: 'restaurar_enlace'});
-    await llamar('/api/control', {accion: 'limite', minutos: ''});
     await llamar('/api/control', {accion: 'velocidad', valor: 600});
     await llamar('/api/control', {accion: 'reanudar'});
+    await llamar('/api/control', {accion: 'limpiar_alertas'});
     pintarEscenarioVacio();
-    $('gEstado').textContent = 'Todo restablecido: sondas libres, enlace activo, sin límite diario y velocidad ×600.';
+    $('gEstado').textContent = 'Todo restablecido: sondas libres, enlace activo y velocidad ×600.';
   } catch (e) { aviso(e.message); }
 };
 
 $('bPausa').onclick = () => control(estado && estado.pausado ? 'reanudar' : 'pausar');
 $('velocidad').onchange = e => control('velocidad', {valor: Number(e.target.value)});
 $('bEnlace').onclick = () => control(estado.enlace === 1 ? 'cortar_enlace' : 'restaurar_enlace');
-$('bLimite').onclick = () => control('limite', {minutos: $('limite').value});
+$('bLimpiarAlertas').onclick = () => control('limpiar_alertas');
 $('bEsc').onclick = async () => {
   const n = Number($('escSector').value);
   const fRad = Number($('escRad').value);
